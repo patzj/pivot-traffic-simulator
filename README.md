@@ -11,7 +11,9 @@ The example lab uses documentation and private address ranges. Use these techniq
 
 ## Run locally
 
-Open `index.html` in a browser. There is no build step.
+Open `index.html` in a browser. There is no build step, and it works straight from disk (`file://`) because the scripts are classic, deferred scripts rather than ES modules.
+
+The code is split into `index.html` (markup), `styles.css`, `engine.js` (drawing, routing, animation) and one file per technique in `scenes/`. The header has an Auto / Light / Dark theme switch; Auto follows your system setting.
 
 ## Deploy
 
