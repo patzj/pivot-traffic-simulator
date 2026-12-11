@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pivoting traffic, step by step</title>
-<meta name="claude:search" content="A network-simulator style, step-through animation of SSH local, dynamic (SOCKS) and remote port forwards and Meterpreter autoroute, SOCKS proxy and portfwd. Drawn laptop, server and desktop devices sit on a grid workspace joined by cables with link lights; envelope packets travel between them while an event list and a live TCP connection table update. A pentesting study aid resembling a network simulation lab.">
+<title>Pivot Quest: pivoting traffic, step by step</title>
+<meta name="claude:search" content="A pixel-art, RPG-style step-through animation of SSH local, dynamic (SOCKS) and remote port forwards and Meterpreter autoroute, SOCKS proxy and portfwd. A hooded operator narrates each step from a dialog box, while sprite laptops, servers and desktops on a tiled world map pass envelope packets along pixel cables. An event log and a live TCP connection table update alongside. A pentesting study aid in a light, muted retro palette.">
+<link rel="icon" type="image/png" href="assets/sprites/packets/teal/00.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<script>try{const t=localStorage.getItem('pivot-sim-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <script src="scenes/ssh-local.js" defer></script>
 <script src="scenes/ssh-dynamic.js" defer></script>
 <script src="scenes/ssh-remote.js" defer></script>
@@ -16,68 +16,64 @@
 <script src="engine.js" defer></script>
 </head><body>
 
-<header class="top"><div class="wrap">
-<div class="toprow"><h1>Where each connection really starts</h1>
-<div class="theme" id="theme" role="group" aria-label="Colour theme"><button data-t="auto" aria-pressed="true">Auto</button><button data-t="light" aria-pressed="false">Light</button><button data-t="dark" aria-pressed="false">Dark</button></div></div>
-<p>Simulation mode for a pivoting lab. Each technique is two or three ordinary TCP connections, with a program in the middle copying bytes. Step through and watch who listens, who dials, and what the target sees.</p>
-<div class="tabs scroll" id="tabs" role="tablist"></div>
+<header class="title"><div class="wrap top">
+<div class="logo"><h1>Pivot Quest</h1><p class="sub">Where each connection really starts</p></div>
+<nav class="menu" aria-label="Quests"><div class="pane px"><span class="nametag">Select quest</span><div class="tabs" id="tabs" role="tablist"></div></div></nav>
 </div></header>
 
-<section class="band" style="padding-bottom:10px"><div class="wrap">
-<h2 id="stitle"></h2><p id="skey"></p>
-<div class="win">
-<div class="wbar"><b>Logical workspace</b><span>pivot-lab</span><span class="mode"><i></i>Simulation</span></div>
+<main>
+<section class="band game"><div class="wrap">
+<div class="quest"><h2 id="stitle"></h2><p id="skey"></p></div>
+<div class="win px">
+<div class="wbar"><b>World map</b><span>pivot-lab</span><span class="mode"><i></i>Sim <span class="clock" id="clock">0.000 s</span></span></div>
 <div class="figw">
-<svg id="fig" viewBox="0 0 1000 450" role="img" aria-label="Simulated network: Kali attack laptop, dual-homed Ubuntu pivot server and internal Windows desktop, with animated packets">
+<svg id="fig" viewBox="0 0 1000 480" role="img" aria-label="Simulated network: Kali attack laptop, dual-homed Linux pivot server and internal Windows desktop joined by cables, with animated packets">
 <defs>
-<pattern id="gs" width="20" height="20" patternUnits="userSpaceOnUse"><path class="gm" d="M20 0H0V20" fill="none" stroke-width="1"/></pattern>
-<pattern id="gl" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#gs)"/><path class="gM" d="M100 0H0V100" fill="none" stroke-width="1.2"/></pattern>
-<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d3b6e"/><stop offset="1" stop-color="#0d1b33"/></linearGradient>
-<linearGradient id="scr2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f7de1"/><stop offset="1" stop-color="#1b4fa8"/></linearGradient>
-<linearGradient id="metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a5466"/><stop offset=".5" stop-color="#6b778b"/><stop offset="1" stop-color="#434c5c"/></linearGradient>
-<symbol id="i-lap" viewBox="0 0 60 44"><rect x="8" y="2" width="44" height="30" rx="3" fill="#2a303b"/><rect x="11" y="5" width="38" height="24" rx="1.5" fill="url(#scr)"/><path d="M15 12l4 3-4 3M22 19h7" stroke="#5ee38a" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M2 36h56l-4 5H6z" fill="url(#metal)"/><rect x="4" y="33" width="52" height="3.5" rx="1" fill="#7f8a9e"/></symbol>
-<symbol id="i-srv" viewBox="0 0 60 44"><rect x="10" y="1" width="40" height="42" rx="3" fill="url(#metal)"/><g fill="#2a303b"><rect x="14" y="6" width="32" height="7" rx="1.5"/><rect x="14" y="16" width="32" height="7" rx="1.5"/><rect x="14" y="26" width="32" height="7" rx="1.5"/></g><g fill="#26b34a"><circle cx="18" cy="9.5" r="1.4"/><circle cx="18" cy="19.5" r="1.4"/><circle cx="18" cy="29.5" r="1.4"/></g><g stroke="#8794a8" stroke-width="1"><path d="M24 9.5h18M24 19.5h18M24 29.5h18"/></g><rect x="14" y="37" width="32" height="2" rx="1" fill="#2a303b"/></symbol>
-<symbol id="i-pc" viewBox="0 0 60 44"><rect x="3" y="2" width="42" height="29" rx="3" fill="#2a303b"/><rect x="6" y="5" width="36" height="23" rx="1.5" fill="url(#scr2)"/><rect x="10" y="9" width="18" height="12" rx="1" fill="#fff" fill-opacity=".85"/><rect x="10" y="9" width="18" height="3" fill="#cfe0ff"/><path d="M20 31h8l2 7H18z" fill="#6b778b"/><rect x="14" y="38" width="20" height="3" rx="1.5" fill="#4a5466"/><rect x="48" y="6" width="10" height="35" rx="2" fill="url(#metal)"/><circle cx="53" cy="12" r="1.6" fill="#26b34a"/></symbol>
+<pattern id="gs" width="40" height="40" patternUnits="userSpaceOnUse"><rect class="t1" width="40" height="40"/><rect class="t2" width="20" height="20"/><rect class="t2" x="20" y="20" width="20" height="20"/></pattern>
 </defs>
-<rect class="wsb" width="1000" height="450"/><rect width="1000" height="450" fill="url(#gl)"/>
-<rect class="zone z1" x="12" y="38" width="500" height="400" rx="14"/><rect class="zone z2" x="518" y="38" width="470" height="400" rx="14"/>
-<g class="zp"><rect x="24" y="48" width="150" height="24" rx="12"/><text x="99" y="64" text-anchor="middle">Reachable from you</text></g>
-<g class="zp"><rect x="686" y="48" width="290" height="24" rx="12"/><text x="831" y="64" text-anchor="middle">Internal 10.40.8.0/22 · no route from you</text></g>
+<rect x="-1000" y="-1000" width="3000" height="2480" fill="url(#gs)"/>
+<rect class="zone z1" x="12" y="38" width="500" height="430"/><rect class="zone z2" x="518" y="38" width="470" height="430"/>
+<g id="zones"></g>
 <g id="blk"></g>
-<g id="hosts"></g><g id="wires"></g><g id="trails"></g><g id="links"></g><g id="chips"></g><g id="pk"></g>
+<g id="hosts"></g><g id="wires"></g><g id="trails"></g><g id="links"></g><g id="chips"></g><g id="ends"></g><g id="pk"></g>
 </svg></div>
-<div class="sim"><button id="prev" aria-label="Previous step"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button><button id="auto" class="pri" aria-label="Play all steps"><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><span>Play</span></button><button id="next" aria-label="Next step"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2h2v12h-2zM2 2v12l8-6z"/></svg></button><button id="rep"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-1.2-2.8L8.5 7.5H14V2l-1.8 1.8A6 6 0 0 0 8 2z"/></svg>Replay</button><div class="dots" id="dots"></div><span class="clock" id="clock">Sim time 0.000 s</span></div>
+<div class="dialog" id="dlg">
+<span class="nametag">Operator</span>
+<div class="lead" id="lead">
+<div class="portrait" aria-hidden="true"><img id="por" data-spr="main-character/face_right" src="assets/sprites/main-character/face_right/00.png" alt="" width="320" height="320"></div>
+<div class="hd"><p class="pos" id="pos"></p><h2 id="sh"></h2></div>
+<div class="say" id="say"><p id="sx"></p><p id="sxt" class="typed" aria-hidden="true"></p></div>
+<button class="more" id="more" aria-label="Next step"></button>
 </div>
-<p class="note">Example lab only: addresses come from documentation and private ranges. For study and authorized testing. Arrow keys step too.</p>
+<div class="cmd" id="cmd"><div class="cbar"><span>Terminal</span><button id="cp">Copy</button></div><pre id="cmdt"></pre></div>
+</div>
+<div class="sim"><button id="prev" aria-label="Previous step"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h2v10H2zM12 3h2v10h-2zM10 4h2v8h-2zM8 5h2v6H8zM6 6h2v4H6zM5 7h1v2H5z"/></svg></button><button id="auto" class="pri" aria-label="Play all steps"><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h2v12H3zM5 3h2v10H5zM7 4h2v8H7zM9 5h2v6H9zM11 6h2v4h-2zM13 7h1v2h-1z"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><span>Play</span></button><button id="next" aria-label="Next step"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3h2v10h-2zM2 3h2v10H2zM4 4h2v8H4zM6 5h2v6H6zM8 6h2v4H8zM10 7h1v2h-1z"/></svg></button><div class="dots" id="dots"></div><button id="rep" class="rep" aria-label="Replay this step"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h2v8H2zM2 11h11v2H2zM11 7h2v6h-2zM2 5h7v2H2zM9 2h1v8H9zM10 3h1v6h-1zM11 4h1v4h-1zM12 5h1v2h-1z"/></svg><span class="bl">Replay</span></button></div>
+</div>
+<p class="note">Study lab with documentation and private addresses. Authorized testing only. Arrow keys step too.</p>
 </div></section>
 
-<section class="band" style="padding-top:8px"><div class="wrap cap">
-<div><div class="pane"><h3 id="pos"></h3><h2 id="sh"></h2><p id="sx"></p><div class="cmd" id="cmd"><pre id="cmdt"></pre><button id="cp">Copy</button></div></div>
-<div class="pane"><h3>TCP connections that exist right now</h3><table class="stack" id="ledt"><thead><tr><th>#</th><th>Where</th><th>From</th><th>To</th><th>What it is</th></tr></thead><tbody id="led"></tbody></table></div></div>
-<div class="pane"><h3>Event list</h3><table class="stack" id="evt"><thead><tr><th>Vis</th><th class="num">Time (s)</th><th>Last device</th><th>At device</th><th>Type</th></tr></thead><tbody id="ev"></tbody></table></div>
+
+<section class="band" style="padding-top:0"><div class="wrap cap">
+<div class="pane px"><span class="nametag">Links</span><h3>TCP connections right now</h3><table class="stack" id="ledt"><thead><tr><th>#</th><th>Where</th><th>From</th><th>To</th><th>What it is</th></tr></thead><tbody id="led"></tbody></table></div>
+<div class="pane px"><span class="nametag">Event log</span><h3>Packets in this step</h3><table class="stack" id="evt"><thead><tr><th>Vis</th><th class="num">Time (s)</th><th>Last device</th><th>At device</th><th>Type</th></tr></thead><tbody id="ev"></tbody></table></div>
 </div></section>
 
-<section class="band" style="background:var(--card);border-top:1px solid var(--line)"><div class="wrap">
-<h2 style="font-size:clamp(22px,2.8vw,30px);margin-bottom:14px">Every technique side by side</h2>
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="pane px comp"><span class="nametag">Compendium</span>
+<h2>Every technique side by side</h2>
 <div class="scroll"><table class="stack cmp" id="cmpt"><thead><tr><th>Technique</th><th>Who listens first</th><th>Carrier opened by</th><th>Final connection made by</th><th>Source the receiver sees</th></tr></thead><tbody id="cmpb"></tbody></table></div>
-<p class="rule"><b>Rule of thumb.</b> Forward modes listen on your side and dial out on the pivot side; reverse modes do the opposite. Which end opened the carrier is a separate question: once a tunnel is up, channels open in either direction. Only TCP streams ride these tunnels; raw SYN, ICMP and UDP never do.</p>
-<h3 style="font-size:17px;margin:28px 0 8px">References</h3>
-<ul style="margin:0;padding-left:20px;font-size:15px">
-<li><a href="https://man.openbsd.org/ssh">ssh(1)</a> and <a href="https://man.openbsd.org/sshd_config">sshd_config(5)</a>: -L, -D, -R, AllowTcpForwarding, and GatewayPorts (<code>no</code> keeps remote forwards on the local host, <code>yes</code> binds the wildcard address, <code>clientspecified</code> lets the client choose)</li>
-<li><a href="https://www.rfc-editor.org/rfc/rfc4254#section-7">RFC 4254 §7</a>: tcpip-forward, forwarded-tcpip and direct-tcpip channels</li>
-<li><a href="https://www.openssh.org/txt/socks4.protocol">SOCKS 4</a> and <a href="https://www.openssh.org/txt/socks4a.protocol">SOCKS 4A</a>: CONNECT and BIND are the only commands; 4A lets the proxy resolve the name</li>
-<li><a href="https://www.rfc-editor.org/rfc/rfc1928">RFC 1928</a>: SOCKS 5 protocol</li>
-<li><a href="https://github.com/openssh/openssh-portable/blob/master/channels.c">OpenSSH channels.c</a>: <code>channel_decode_socks4</code> and <code>channel_decode_socks5</code> accept only CONNECT</li>
-<li><a href="https://www.rfc-editor.org/rfc/rfc9293#section-3.10.7.1">RFC 9293 §3.10.7.1</a>: a segment that reaches no connection is answered with a reset</li>
-<li><a href="https://www.rfc-editor.org/rfc/rfc1122#section-3.2.2.6">RFC 1122 §3.2.2.6</a>: every host's IP layer answers ICMP echo requests</li>
-<li><a href="https://www.postgresql.org/docs/current/runtime-config-connection.html">PostgreSQL: connection settings</a>: <code>listen_addresses</code> defaults to <code>localhost</code></li>
-<li><a href="https://github.com/rofl0r/proxychains-ng">proxychains-ng</a>: connect() hooking via LD_PRELOAD</li>
-<li><a href="https://docs.metasploit.com/">Metasploit documentation</a>: autoroute, socks_proxy, portfwd</li>
-<li><a href="https://www.rfc-editor.org/rfc/rfc5737">RFC 5737</a>: the documentation address ranges used in this example</li>
+<p class="rule"><b>Rule of thumb.</b> Forward modes listen on your side and dial from the pivot; reverse modes do the opposite. Once a carrier is up, channels open either way. Only TCP streams ride these tunnels, never raw SYN, ICMP or UDP.</p>
+<h3>References</h3>
+<ul class="refs">
+<li><a href="https://man.openbsd.org/ssh">ssh(1)</a> and <a href="https://man.openbsd.org/sshd_config">sshd_config(5)</a>: -L, -D, -R and GatewayPorts</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc4254#section-7">RFC 4254 §7</a>: SSH forwarding channels</li>
+<li><a href="https://www.openssh.org/txt/socks4.protocol">SOCKS 4 protocol</a>: CONNECT requests</li>
+<li><a href="https://github.com/rofl0r/proxychains-ng">proxychains-ng</a>: connect() hooking</li>
+<li><a href="https://docs.metasploit.com/">Metasploit docs</a>: autoroute, socks_proxy, portfwd</li>
 </ul>
-<p style="font-size:14px;color:var(--mute);margin:14px 0 0">Only use these techniques on systems you own or are authorized to test.</p>
+<p class="legal">Only use these techniques on systems you own or are authorized to test.</p>
+</div>
 </div></section>
-
+</main>
 
 </body></html>

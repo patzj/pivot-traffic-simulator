@@ -1,23 +1,48 @@
-/* Pivot traffic simulator engine. Scenes live in scenes/*.js and register themselves on
-   window.PIVOT_SCENES; this file draws the lab, routes packets and replays the steps. */
+/* Pivot traffic simulator engine, pixel RPG edition. Scenes live in scenes/*.js and register
+   themselves on window.PIVOT_SCENES; this file draws the world map, animates the sprites,
+   routes packets, replays the steps and runs the operator's dialog box. */
 {
 const SC=window.PIVOT_SCENES||[];
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const plain=s=>String(s).replace(/<[^>]+>/g,'').replace(/&\w+;/g,'x');
 
-/* ---- Geometry, in the 1000×450 viewBox ----
+/* ---- Sprites ----
+   Any element with data-spr="<component>/<anim>" shows assets/sprites/<component>/<anim>/NN.png.
+   One ticker advances them all. data-still pins frame 00; data-once plays a one-shot animation
+   and holds its last frame. With reduced motion the ticker never starts, so everything rests
+   on frame 00. */
+const SPR='assets/sprites/',TICK=140;
+const NF=a=>/\/face_/.test(a)?1:4;
+const src=(a,f)=>`${SPR}${a}/${String(f).padStart(2,'0')}.png`;
+const DEV={A:'kali-laptop',P:'linux-pivot',W:'windows-pc'},PKC={tun:'teal',loc:'blue',new:'red',data:'purple'};
+let FR=0;
+function paint(el,f){const a=el.dataset.spr,u=src(a,f);if(el._u===u)return;el._u=u;
+ if(el.tagName==='IMG')el.src=u;else el.setAttribute('href',u)}
+function frameOf(el){if(RM||el.hasAttribute('data-still'))return 0;const n=NF(el.dataset.spr);
+ return el.dataset.once!=null?Math.min(n-1,FR-(+el.dataset.once)):FR%n}
+function setSpr(el,a,once){if(!el||(el.dataset.spr===a&&!once))return;el.dataset.spr=a;
+ if(once)el.dataset.once=FR;else delete el.dataset.once;paint(el,frameOf(el))}
+function tick(){FR++;document.querySelectorAll('[data-spr]').forEach(el=>paint(el,frameOf(el)))}
+const cache=[];
+function preload(){
+ const anims=[...Object.values(DEV).flatMap(d=>['idle','transmit','receive','disconnected'].map(s=>`${d}/${s}`)),
+  ...['face_right','type','connect_cable'].map(s=>`main-character/${s}`),...Object.values(PKC).map(c=>`packets/${c}`)];
+ for(const a of anims)for(let f=0;f<(RM?1:NF(a));f++){const im=new Image();im.src=src(a,f);cache.push(im)}}
+
+/* ---- Geometry, in the 1000×480 viewBox ----
    Each host card has vertical lanes between its chips and the cable edges. A path to another
    host leaves a chip from its side, runs along a lane to the cable height, then out through
    the NIC port. Chips on the same host are joined through the gap between them. Either way,
    paths never cut across a chip they don't belong to. */
-const CY=262;                          // cable height
-const CARD={y:100,h:310,hd:86};        // card top, card height, header height
-const CH=40,SY=[228,292,356];          // chip height, chip centre per slot
+const CY=276;                          // cable height, in the gap between slots 0 and 1
+const CARD={y:100,h:350,hd:92};        // card top, card height, header height
+const CH=40,SY=[234,318,402];          // chip height, chip centre per slot (44 units between chips)
 const HOST={
- A:{x:30,w:250,c0:42,c1:252,lane:{R:266},icon:'i-lap',name:'Kali',lines:['attack host','eth0 203.0.113.10']},
- P:{x:400,w:230,c0:426,c1:604,lane:{L:413,R:617},icon:'i-srv',name:'jump01',lines:['dual-homed pivot','eth0 198.51.100.20','eth1 10.40.10.5']},
- W:{x:750,w:230,c0:778,c1:968,lane:{L:764},icon:'i-pc',name:'ws01',lines:['Windows target','eth0 10.40.10.30']}};
+ A:{x:30,w:250,c0:42,c1:252,lane:{R:266},name:'Kali',lines:['attack host','eth0 203.0.113.10']},
+ P:{x:400,w:230,c0:426,c1:604,lane:{L:413,R:617},name:'jump01',lines:['dual-homed pivot','eth0 198.51.100.20','eth1 10.40.10.5']},
+ W:{x:750,w:230,c0:778,c1:968,lane:{L:764},name:'ws01',lines:['Windows target','eth0 10.40.10.30']}};
 const NIC={Ae:{h:'A',x:280,n:'eth0',s:'R'},Pl:{h:'P',x:400,n:'eth0',s:'L'},Pr:{h:'P',x:630,n:'eth1',s:'R'},We:{h:'W',x:750,n:'eth0',s:'L'}};
 const LINKS=[['Ae','Pl'],['Pr','We']],ORD={A:0,P:1,W:2};
 const TOP={At:'A',Wt:'W'};             // lane tops: where a "no route" attempt leaves a host
@@ -37,6 +62,7 @@ function stateAt(sc,n){const s={chips:new Set(),led:new Map(),blk:false,rl:{}};
 const chipOf=(sc,st,q)=>({...sc.chips[q],...(st&&st.rl[q])});
 const isChip=(sc,q)=>typeof q==='string'&&!!sc.chips[q];
 const hostOf=(sc,q)=>Array.isArray(q)||ARCP[q]?null:NIC[q]?NIC[q].h:TOP[q]||(sc.chips[q]||{}).h||null;
+const hostAt=(x,y)=>y<CARD.y?null:Object.keys(HOST).find(k=>x>=HOST[k].x&&x<=HOST[k].x+HOST[k].w)||null;
 
 /* ---- Router ---- */
 // Insert the NIC ports a hop must cross when it goes from one host to another.
@@ -88,9 +114,12 @@ function validate(){
  for(const sc of SC){
   if(seen.has(sc.id))err(`duplicate scene id "${sc.id}"`);seen.add(sc.id);
   for(const f of['id','g','tab','title','key','tl','app','chips','steps','cmp'])if(!(f in sc))err(`${sc.id}: missing field "${f}"`);
+  if(plain(sc.key||'').length>140)err(`${sc.id}: key is over 140 characters; keep it to one short line`);
   for(const[q,c]of Object.entries(sc.chips||{})){if(!HOST[c.h])err(`${sc.id}: chip ${q} has unknown host "${c.h}"`);if(!(c.s>=0&&c.s<SY.length))err(`${sc.id}: chip ${q} has bad slot ${c.s}`);if(!c.t)err(`${sc.id}: chip ${q} has no process name`)}
   (sc.steps||[]).forEach((t,n)=>{
    const st=stateAt(sc,n),at=`${sc.id} step ${n+1}`;
+   if(plain(t.x||'').length>240)err(`${at}: explanation is over 240 characters; it must fit the dialog box`);
+   if(t.cmd)t.cmd.split('\n').forEach((l,j)=>{if(!PROMPTS.some(p=>l.startsWith(p+' ')))err(`${at}: command line ${j+1} must start with a prompt: ${PROMPTS.join(', ')}`)});
    const chk=(q,what)=>{if(Array.isArray(q)||NIC[q]||TOP[q]||ARCP[q])return;
     if(!sc.chips[q])err(`${at}: ${what} names unknown chip "${q}"`);else if(!st.chips.has(q))err(`${at}: ${what} uses chip "${q}" before it is added`)};
    (t.f||[]).forEach((f,j)=>{f.p.forEach(q=>chk(q,`flight ${j+1}`));if(!KINDS.includes(f.k))err(`${at}: flight ${j+1} has unknown kind "${f.k}"`);if(f.p.length<2)err(`${at}: flight ${j+1} needs two anchors`)});
@@ -105,47 +134,66 @@ function validate(){
     for(let s=Math.min(ca.s,cb.s)+1;s<Math.max(ca.s,cb.s);s++)if(used[ca.h+s])err(`${at}: the link ${a} → ${b} would cross chip ${used[ca.h+s]}`)})});
  }}
 
-/* ---- Static lab: host cards, cables, ports ---- */
+/* ---- Pixel tags: size a label's backing rect to its text, once the pixel fonts are in ---- */
+function fitTag(g,pad=7){const t=g.querySelector('text'),r=g.querySelector('rect'),w=Math.ceil(t.getComputedTextLength())+pad*2,
+ x=+t.getAttribute('x'),a=t.getAttribute('text-anchor')||'start';
+ r.setAttribute('x',Math.round(a==='middle'?x-w/2:a==='end'?x+pad-w:x-pad));r.setAttribute('width',w)}
+
+/* ---- Static world: zones, host cards, cables (the physical links), ports ---- */
 function drawLab(){
  let h='',l='';
- for(const[k,H]of Object.entries(HOST)){const{x,w}=H,y=CARD.y;
-  h+=`<g class="dev" id="dev${k}"><rect x="${x}" y="${y}" width="${w}" height="${CARD.h}" rx="12"/><path class="hd" d="M${x} ${y+12}a12 12 0 0 1 12-12h${w-24}a12 12 0 0 1 12 12v${CARD.hd-12}H${x}z"/>`+
-   `<use href="#${H.icon}" x="${H.c0}" y="${y+12}" width="62" height="46"/><text class="hn" x="${H.c0+72}" y="${y+32}">${H.name}</text>`+
-   H.lines.map((t,j)=>`<text class="ip" x="${H.c0+72}" y="${y+50+j*14}">${t}</text>`).join('')+'</g>'}
- for(const[a,b]of LINKS){const xa=NIC[a].x,xb=NIC[b].x;
-  h+=`<line class="cable" x1="${xa}" y1="${CY}" x2="${xb}" y2="${CY}"/>`;
-  l+=`<path class="led" d="M${xa+12} ${CY-6}l8 6-8 6z"/><path class="led" d="M${xb-12} ${CY-6}l-8 6 8 6z"/>`+
-   `<text class="ip" x="${xa+8}" y="${CY+22}">${NIC[a].n}</text><text class="ip" x="${xb-8}" y="${CY+22}" text-anchor="end">${NIC[b].n}</text>`}
- for(const n of Object.values(NIC))l+=`<rect class="port" x="${n.x-7}" y="${CY-7}" width="14" height="14" rx="3"/>`;
+ $('zones').innerHTML=[[32,'Reachable from you','start'],[968,'Internal 10.40.8.0/22','end']].map(([x,t,a])=>
+  `<g class="zp"><rect y="48" height="22"/><text x="${x}" y="63" text-anchor="${a}">${t.toUpperCase()}</text></g>`).join('');
+ $('zones').querySelectorAll('.zp').forEach(g=>fitTag(g,8));
+ for(const[k,H]of Object.entries(HOST)){const{x,w}=H,y=CARD.y,tx=x+94;
+  h+=`<g class="dev" id="dev${k}"><rect class="card" x="${x}" y="${y}" width="${w}" height="${CARD.h}"/><rect class="hd" x="${x+2}" y="${y+2}" width="${w-4}" height="${CARD.hd-2}"/><rect class="hdl" x="${x}" y="${y+CARD.hd}" width="${w}" height="3"/>`+
+   `<image id="spr${k}" data-spr="${DEV[k]}/idle" href="${src(DEV[k]+'/idle',0)}" x="${x+6}" y="${y+4}" width="86" height="86"/>`+
+   `<text class="hn" x="${tx}" y="${y+32}">${H.name}</text>`+H.lines.map((t,j)=>`<text class="ip" x="${tx}" y="${y+52+j*16}">${t}</text>`).join('')+'</g>'}
+ // Cables are the physical links, drawn quiet; the connections on top of them carry the colour.
+ LINKS.forEach(([a,b],li)=>{const xa=NIC[a].x,xb=NIC[b].x;
+  h+=`<rect class="cab" data-link="${li}" x="${xa}" y="${CY-2}" width="${xb-xa}" height="4"/>`;
+  l+=`<text class="nic" x="${xa+10}" y="${CY+24}">${NIC[a].n}</text><text class="nic" x="${xb-10}" y="${CY+24}" text-anchor="end">${NIC[b].n}</text>`});
+ for(const n of Object.values(NIC))l+=`<rect class="port" x="${n.x-6}" y="${CY-6}" width="12" height="12"/>`;
  $('hosts').innerHTML=h;$('links').innerHTML=l;
- $('blk').innerHTML=`<path d="M${ARC[0]} Q${ARC[1]} ${ARC[2]}"/><text x="515" y="30" text-anchor="middle">no route</text>`;
+ // "No route": a run of red pixels along the arc
+ let r='';const N=56;for(let j=0;j<=N;j++){const[x,y]=qb(j/N);r+=`<rect x="${Math.round(x-2)}" y="${Math.round(y-2)}" width="4" height="4"/>`}
+ $('blk').innerHTML=r+'<g class="nr"><rect y="27" height="20"/><text x="515" y="41" text-anchor="middle">NO ROUTE</text></g>';
+ fitTag($('blk').querySelector('.nr'),7);
 }
+// Device sprites follow the traffic: receive, transmit, idle, or disconnected when the scene greys the host out.
+function devStates(sc,ds){for(const k of Object.keys(HOST))setSpr($('spr'+k),`${DEV[k]}/${sc.dimW&&k==='W'?'disconnected':ds[k]}`)}
 
 /* ---- Per-step drawing: chips and connection wires ---- */
 function drawChips(sc,st,step){
  const hl=step.hl||[];
  $('chips').innerHTML=Object.keys(sc.chips).filter(q=>st.chips.has(q)).map(q=>{
-  const c=chipOf(sc,st,q),H=HOST[c.h],x=H.c0,w=H.c1-H.c0,cy=SY[c.s],tx=x+21;
-  let s=`<g class="chip${c.l?' lis':''}${hl.includes(q)?' hl':''}" data-c="${q}"><rect x="${x}" y="${cy-CH/2}" width="${w}" height="${CH}" rx="8"/><circle class="pd" cx="${x+11}" cy="${cy}" r="3.5"/>`;
+  const c=chipOf(sc,st,q),H=HOST[c.h],x=H.c0,w=H.c1-H.c0,cy=SY[c.s],y=cy-CH/2,tx=x+21,on=hl.includes(q);
+  let s=`<g class="chip${c.l?' lis':''}${on?' hl':''}" data-c="${q}"><rect class="slot" x="${x}" y="${y}" width="${w}" height="${CH}"/><rect class="bev" x="${x+2}" y="${y+CH-6}" width="${w-4}" height="4"/>`;
+  // A highlighted chip gets the blinking menu cursor in place of its status pixel.
+  s+=on?`<path class="cur" d="M${x+7} ${cy-5}h2v10h-2zM${x+9} ${cy-4}h2v8h-2zM${x+11} ${cy-3}h2v6h-2zM${x+13} ${cy-1}h2v2h-2z"/>`:`<rect class="pd" x="${x+8}" y="${cy-3}" width="6" height="6"/>`;
   if(c.sk){s+=`<text class="cn" x="${tx}" y="${cy-4}">${esc(c.t)}</text>`;
-   s+=c.l?`<text class="tag" x="${tx}" y="${cy+12}">LISTEN</text><text class="ct" x="${tx+41}" y="${cy+12}">${esc(c.sk)}</text>`:`<text class="ct" x="${tx}" y="${cy+12}">${esc(c.sk)}</text>`}
-  else s+=`<text class="cn" x="${tx}" y="${cy+4}">${esc(c.t)}</text>`;
-  if(c.n)s+=`<text class="cnote" x="${x+4}" y="${cy+CH/2+15}">${esc(c.n)}</text>`;
+   s+=c.l?`<g class="tag"><rect x="${tx}" y="${cy+1}" width="40" height="14"/><text x="${tx+3}" y="${cy+12}">LISTEN</text></g><text class="ct" x="${tx+46}" y="${cy+13}">${esc(c.sk)}</text>`:`<text class="ct" x="${tx}" y="${cy+13}">${esc(c.sk)}</text>`}
+  else s+=`<text class="cn" x="${tx}" y="${cy+5}">${esc(c.t)}</text>`;
+  if(c.n)s+=`<text class="cnote" x="${x+4}" y="${cy+CH/2+16}">${esc(c.n)}</text>`;
   return s+'</g>'}).join('');
 }
 function drawWires(sc,st){
- let h='';
+ let h='',e='';const live=new Set();
  [...st.led.values()].forEach((r,j)=>{const[id,k,a,b,note,ends]=r;if(!Array.isArray(ends))return;
   const{pts}=route(sc,expand(sc,ends),k),P=pts.map(p=>p.join(',')).join(' ');
   let best=0,bi=1;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(d>best){best=d;bi=i}}
-  const m=[(pts[bi-1][0]+pts[bi][0])/2,(pts[bi-1][1]+pts[bi][1])/2];
+  const m=[Math.round((pts[bi-1][0]+pts[bi][0])/2),Math.round((pts[bi-1][1]+pts[bi][1])/2)];
   h+=`<g class="k-${k}" data-w="${esc(id)}"><title>#${j+1} ${esc(note)}: ${esc(a)} → ${esc(b)}</title>`;
-  if(k==='tun'){const cab=pts.filter(p=>p[1]===CY&&Object.values(NIC).some(n=>n.x===p[0])),xs=cab.map(p=>p[0]);
-   if(xs.length>1){const x1=Math.min(...xs),x2=Math.max(...xs);h+=`<line class="tp" x1="${x1+4}" y1="${CY}" x2="${x2-4}" y2="${CY}" filter="url(#glow)"/><text class="tunl" x="${(x1+x2)/2}" y="${CY-16}" text-anchor="middle">${esc(sc.tl)}</text>`}
-   h+=`<polyline class="tf" points="${P}"/>`}
+  if(k==='tun'){const xs=pts.filter(p=>p[1]===CY).map(p=>p[0]);
+   // The tunnel is labelled above each cable it rides.
+   LINKS.forEach(([na,nb],li)=>{if(!xs.includes(NIC[na].x)||!xs.includes(NIC[nb].x))return;live.add(li);
+    h+=`<g class="tunl"><rect y="${CY-42}" height="18"/><text x="${(NIC[na].x+NIC[nb].x)/2}" y="${CY-29}" text-anchor="middle">${esc(sc.tl)}</text></g>`});
+   h+=`<polyline class="tb" points="${P}"/><polyline class="tf" points="${P}"/>`}
   else h+=`<polyline class="wire" points="${P}"/>`;
-  h+=`<g class="wn"><circle cx="${m[0]}" cy="${m[1]}" r="7.5"/><text x="${m[0]}" y="${m[1]+3.3}" text-anchor="middle">${j+1}</text></g></g>`});
- $('wires').innerHTML=h;
+  for(const p of[pts[0],pts[pts.length-1]])e+=`<rect class="k-${k}" x="${Math.round(p[0]-4)}" y="${Math.round(p[1]-4)}" width="8" height="8"/>`;
+  h+=`<g class="wn"><rect x="${m[0]-8}" y="${m[1]-8}" width="16" height="16"/><text x="${m[0]}" y="${m[1]+5}" text-anchor="middle">${j+1}</text></g></g>`});
+ $('wires').innerHTML=h;$('ends').innerHTML=e;$('wires').querySelectorAll('.tunl').forEach(g=>fitTag(g,6));
+ document.querySelectorAll('#hosts .cab').forEach(el=>el.classList.toggle('live',live.has(+el.dataset.link)));
 }
 
 /* ---- Event-list labels ---- */
@@ -156,23 +204,27 @@ function ty(f,sc){if(f.y)return f.y;const t=f.t;if(/ICMP|echo/.test(t))return'IC
 
 /* ---- Animation ---- */
 let si=0,i=0,raf=0,auto=false,timer=0;
+const sn=v=>Math.round(v/2)*2;         // packets move on a 2-unit grid, for chunkier motion
 function flash(q,k){const g=$('chips').querySelector(`[data-c="${q}"]`);if(!g||RM)return;
  g.setAttribute('class',g.getAttribute('class').replace(/\s*(k-\w+|rx)/g,'')+' k-'+k);void g.getBoundingClientRect();g.classList.add('rx')}
 function play(fl){
  cancelAnimationFrame(raf);clearTimeout(timer);const g=$('pk'),trl=$('trails');g.textContent='';trl.textContent='';const sc=SC[si],st=stateAt(sc,i);
  const ev=$('ev'),EH=heads('evt');ev.innerHTML='<tr><td colspan="5" class="empty">No events in this step</td></tr>';let evn=0;
+ const idle={A:'idle',P:'idle',W:'idle'};devStates(sc,idle);let last='';
  let t=0,ps=0;const SP=230,GAP=220,n=(fl||[]).length;
  const it=(fl||[]).map((f,idx)=>{
   const nodes=expand(sc,f.p),{pts,marks}=route(sc,nodes,f.k),{seg,L}=lens(pts);
   const dur=Math.max(750,L/SP*1000),start=f.par?ps:t;ps=start;t=Math.max(t,start+dur+GAP);
   const tr=document.createElementNS(NS,'polyline');tr.setAttribute('points',pts.join(' '));tr.setAttribute('class','tr k-'+f.k);
   tr.style.strokeDasharray=L;tr.style.strokeDashoffset=L;tr.style.opacity=0;trl.appendChild(tr);
-  const up=f.par||(RM&&idx%2),pk=document.createElementNS(NS,'g');pk.setAttribute('class','pk k-'+f.k);
-  pk.innerHTML=`<rect class="pill" y="${up?-33:14}" height="19" rx="9.5"/><text y="${up?-19.5:27.5}" text-anchor="middle"></text><rect class="env" x="-14" y="-10" width="28" height="20" rx="3"/><path class="flap" d="M-12 -8L0 2L12 -8"/>`;
+  const up=f.par||(RM&&idx%2),ly=up?-41:17,pk=document.createElementNS(NS,'g'),c=PKC[f.k];pk.setAttribute('class','pk k-'+f.k);
+  pk.innerHTML=`<g class="lbl"><rect y="${ly}" height="19"/><rect class="kb" y="${ly}" width="4" height="19"/><text x="2" y="${ly+14}" text-anchor="middle"></text></g>`+
+   `<image data-spr="packets/${c}" href="${src('packets/'+c,0)}" x="-21" y="-21" width="42" height="42"/>`;
   const tx=pk.querySelector('text');tx.textContent=f.t;pk.style.opacity=0;g.appendChild(pk);
-  const w=(tx.getComputedTextLength()||f.t.length*6.4)+18,pill=pk.querySelector('.pill');pill.setAttribute('x',-w/2);pill.setAttribute('width',w);
+  const w=Math.ceil(tx.getComputedTextLength()||f.t.length*7)+16,[bg,kb]=pk.querySelectorAll('.lbl rect');
+  bg.setAttribute('x',-Math.round(w/2));bg.setAttribute('width',w);kb.setAttribute('x',-Math.round(w/2));
   const rmP=n===1?.5:.25+.5*idx/n;
-  return{pts,seg,L,dur,st:start,f,tr,pk,marks,ev:false,ar:false,rmP,
+  return{pts,seg,L,dur,st:start,f,tr,pk,marks,ev:false,ar:false,rmP,cx:0,cy:0,dh:f.x?null:hostOf(sc,nodes[nodes.length-1]),
    from:dev(sc,st,nodes[0]),to:f.x?'dropped':dev(sc,st,nodes[nodes.length-1]),ty:ty(f,sc)}});
  const total=t,t0=performance.now();
  const at=(o,p)=>{let d=p*o.L;for(let j=0;j<o.seg.length;j++){if(d<=o.seg[j]||j===o.seg.length-1){const r=o.seg[j]?Math.min(1,d/o.seg[j]):1,a=o.pts[j],b=o.pts[j+1];return[a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r]}d-=o.seg[j]}return o.pts[0]};
@@ -180,24 +232,70 @@ function play(fl){
  const addEv=o=>{if(!evn)ev.innerHTML='';evn++;const r=document.createElement('tr');
   r.innerHTML=`<td data-l="${EH[0]}"><span class="sq k-${o.f.k}"></span></td><td class="num" data-l="${EH[1]}">${(o.st/1000).toFixed(3)}</td><td data-l="${EH[2]}"></td><td data-l="${EH[3]}"></td><td data-l="${EH[4]}"><span class="ty k-${o.f.k}"></span></td>`;
   r.cells[2].textContent=o.from;r.cells[3].textContent=o.to;r.querySelector('.ty').textContent=o.ty;ev.appendChild(r)};
- const arrive=o=>{const[ex,ey]=o.pts[o.pts.length-1];
-  if(o.f.x){const c=document.createElementNS(NS,'path');c.setAttribute('class','xx');c.setAttribute('d',`M${ex-9},${ey-9}l18,18m0,-18l-18,18`);g.appendChild(c);
+ const arrive=o=>{const[ex,ey]=o.pts[o.pts.length-1].map(Math.round);
+  if(o.f.x){const x=document.createElementNS(NS,'g');x.setAttribute('class','xx');x.setAttribute('transform',`translate(${ex},${ey})`);
+   let r='';for(let k=0;k<5;k++){r+=`<rect x="${-10+k*4}" y="${-10+k*4}" width="4" height="4"/>`;if(k!==2)r+=`<rect x="${-10+k*4}" y="${6-k*4}" width="4" height="4"/>`}
+   x.innerHTML=r;g.appendChild(x);
    if(o.f.xt){const tx=document.createElementNS(NS,'text');tx.setAttribute('class','xt');tx.setAttribute('x',ex);tx.setAttribute('y',ey+28);tx.setAttribute('text-anchor','middle');tx.textContent=o.f.xt;g.appendChild(tx)}}
   else{const q=o.f.p[o.f.p.length-1];if(isChip(sc,q))flash(q,o.f.k);
-   if(!RM){const c=document.createElementNS(NS,'circle');c.setAttribute('class','pulse k-'+o.f.k);c.setAttribute('cx',ex);c.setAttribute('cy',ey);c.setAttribute('r',12);g.appendChild(c)}}};
- const tick=now=>{const e=RM?1e9:now-t0;$('clock').textContent='Sim time '+(Math.min(e,total)/1000).toFixed(3)+' s';
+   if(!RM){const b=document.createElementNS(NS,'g');b.setAttribute('class','burst k-'+o.f.k);b.setAttribute('transform',`translate(${ex},${ey})`);
+    b.innerHTML=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([dx,dy])=>`<rect x="-3" y="-3" width="6" height="6" style="--dx:${dx*18}px;--dy:${dy*18}px"/>`).join('');g.appendChild(b)}}};
+ const loop=now=>{const e=RM?1e9:now-t0;$('clock').textContent=(Math.min(e,total)/1000).toFixed(3)+' s';
+  const ds={...idle};
   for(const o of it){const p0=(e-o.st)/o.dur;if(p0<0)continue;if(!o.ev){o.ev=true;addEv(o)}const p=Math.min(1,p0),pe=RM?o.rmP:ease(p);
-   const[x,y]=at(o,pe);o.pk.setAttribute('transform',`translate(${x},${y})`);
+   const[x,y]=at(o,pe);o.cx=x;o.cy=y;o.pk.setAttribute('transform',`translate(${sn(x)},${sn(y)})`);
    const after=e-o.st-o.dur;
    o.tr.style.opacity=RM||after<=0?1:Math.max(0,1-after/900);o.tr.style.strokeDashoffset=o.L*(1-p);
    o.pk.style.opacity=RM?(o.f.x?0:1):(after<=0?1:Math.max(0,1-after/650));
    for(const m of o.marks)if(!m.done&&pe*o.L>=m.d-.5){m.done=1;flash(m.q,o.f.k)}
-   if(p===1&&!o.ar){o.ar=true;arrive(o)}}
-  if(!RM&&e<total+900)raf=requestAnimationFrame(tick);else done()};
- raf=requestAnimationFrame(tick);
+   if(p===1&&!o.ar){o.ar=true;arrive(o)}
+   // The host holding the packet's destination receives; any other host it is inside transmits.
+   if(!RM){if(after<=0){const h=hostAt(x,y);if(h)ds[h]=h===o.dh||ds[h]==='receive'?'receive':'transmit'}else if(o.dh&&after<600)ds[o.dh]='receive'}}
+  const key=Object.values(ds).join();if(key!==last){last=key;devStates(sc,ds)}
+  if(!RM&&e<total+900)raf=requestAnimationFrame(loop);else done()};
+ raf=requestAnimationFrame(loop);
 }
 function done(){if(!auto)return;timer=setTimeout(()=>{if(i<SC[si].steps.length-1){i++;render()}else{auto=false;sync()}},2600)}
 function sync(){$('auto').lastChild.textContent=auto?'Pause':'Play';$('auto').setAttribute('aria-label',auto?'Pause':'Play all steps');$('auto').classList.toggle('on',auto)}
+
+/* ---- The operator's dialog box ---- */
+// The portrait plugs in a cable on the step that brings the tunnel up, types on steps with a
+// command, and otherwise faces the text.
+function portrait(sc,st,step){const was=i>0&&stateAt(sc,i-1).tun,a=st.tun&&!was?'connect_cable':step.cmd?'type':'face_right';
+ setSpr($('por'),'main-character/'+a,a==='connect_cable')}
+// Typewriter: #sx holds the full text (transparent while typing, so the box keeps its size and
+// screen readers get it whole); #sxt types a copy over it. A click, or the ▼ button, finishes it.
+const CPS=70;let tw=0,typing=null;
+function say(html){cancelAnimationFrame(tw);const g=$('sx'),t=$('sxt'),d=$('dlg');g.innerHTML=html;t.textContent='';d.classList.remove('ready');
+ const fin=()=>{cancelAnimationFrame(tw);typing=null;g.classList.remove('ghost');t.textContent='';d.classList.add('ready');more()};
+ if(RM)return fin();
+ g.classList.add('ghost');t.innerHTML=html;const nodes=[],w=document.createTreeWalker(t,NodeFilter.SHOW_TEXT);while(w.nextNode())nodes.push([w.currentNode,w.currentNode.data]);
+ const total=nodes.reduce((s,[,x])=>s+x.length,0),t0=performance.now();nodes.forEach(([nd])=>{nd.data=''});
+ const step=now=>{let c=Math.floor((now-t0)*CPS/1000);if(c>=total)return fin();
+  for(const[nd,x]of nodes){const k=Math.min(c,x.length);if(nd.data.length!==k)nd.data=x.slice(0,k);c-=k}tw=requestAnimationFrame(step)};
+ typing=fin;more();tw=requestAnimationFrame(step)}
+// The text block keeps the height of its quest's longest text, so the terminal under it always starts at
+// the same place; the terminal is as tall as its command. The dialog keeps the height of the quest's
+// largest step, so the controls never move. Each step is laid in and measured (layout only, nothing
+// paints), then the current step goes back.
+function fitDialog(){const sc=SC[si],cur=sc&&sc.steps[i];if(!cur)return;
+ const D=$('dlg'),L=$('lead'),fill=st=>{$('sh').textContent=st.h;$('sx').innerHTML=st.x;showCmd(st.cmd)};
+ $('pos').textContent=`Step ${i+1} of ${sc.steps.length}`;D.style.minHeight=L.style.minHeight='0';let hl=0;
+ const hgt=e=>Math.ceil(e.getBoundingClientRect().height);for(const st of sc.steps){fill(st);hl=Math.max(hl,hgt(L))}
+ L.style.minHeight=hl+'px';let hd=0;for(const st of sc.steps){fill(st);hd=Math.max(hd,hgt(D))}
+ fill(cur);D.style.minHeight=hd+'px'}
+function more(){const b=$('more');b.disabled=!typing&&i===SC[si].steps.length-1;b.setAttribute('aria-label',typing?'Show the whole text':'Next step')}
+
+/* ---- Commands: every line starts with the prompt of the shell it is typed into ---- */
+const PROMPTS=['meterpreter >','msf >','kali$','jump01$','C:\\>'];
+const cmdLines=c=>(c||'').split('\n').map(l=>{const p=PROMPTS.find(p=>l.startsWith(p+' '));return{p:p||'',c:p?l.slice(p.length+1):l}});
+// Each token is one unbreakable box, so a long line wraps only at spaces, never inside a flag or an address.
+const tokens=t=>t.split(/(\s+)/).map(w=>/^\s*$/.test(w)?w:`<span class="tk">${esc(w)}</span>`).join('');
+// The terminal is always there, docked under the text; a step without a command says so.
+function showCmd(c){$('cmd').classList.toggle('none',!c);$('cp').disabled=!c;
+ $('cmdt').innerHTML=c?cmdLines(c).map(({p,c})=>{const m=c.match(/^(.*?)(\s+#.*)?$/);
+  return`<span class="pr">${esc(p)}</span><span class="ln">${tokens(m[1])}${m[2]?` <span class="tk cmt">${esc(m[2].trim())}</span>`:''}</span>`}).join('')
+  :'<span class="pr"></span><span class="ln nil">No command in this step. Watch the packets.</span>'}
 
 /* ---- Page ---- */
 const heads=id=>[...document.querySelectorAll(`#${id} th`)].map(th=>esc(th.textContent));
@@ -206,39 +304,42 @@ function render(){
  const sc=SC[si],step=sc.steps[i],st=stateAt(sc,i),n=sc.steps.length;
  $('stitle').innerHTML=nw(sc.title);$('skey').textContent=sc.key;
  drawChips(sc,st,step);drawWires(sc,st);$('blk').style.display=st.blk?'':'none';$('devW').classList.toggle('dim',!!sc.dimW);
- $('sh').textContent=step.h;$('sx').innerHTML=step.x;$('cmd').hidden=!step.cmd;$('cmdt').textContent=step.cmd||'';$('cp').textContent='Copy';
- $('pos').textContent=`Step ${i+1} of ${n}`;$('prev').disabled=i===0;$('next').disabled=i===n-1;
+ $('pos').textContent=`Step ${i+1} of ${n}`;$('sh').textContent=step.h;say(step.x);
+ showCmd(step.cmd);$('cp').textContent='Copy';portrait(sc,st,step);
+ $('prev').disabled=i===0;$('next').disabled=i===n-1;
  $('dots').innerHTML=sc.steps.map((_,k)=>`<button class="${k===i?'on':''}" data-k="${k}" aria-label="Step ${k+1}"${k===i?' aria-current="step"':''}>${k+1}</button>`).join('');
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',+b.dataset.s===si));
  const led=[...st.led.values()],LH=heads('ledt');
  $('led').innerHTML=led.length?led.map(([,k,a,b,nt],j)=>`<tr><td data-l="${LH[0]}"><span class="wnum k-${k}">${j+1}</span></td><td data-l="${LH[1]}"><span class="sq k-${k}"></span>${KN[k]}</td><td data-l="${LH[2]}"><code>${esc(a)}</code></td><td data-l="${LH[3]}"><code>${esc(b)}</code></td><td data-l="${LH[4]}">${esc(nt)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No connections yet</td></tr>';
  play(step.f);
 }
-function go(s){si=s;i=0;auto=false;sync();try{history.replaceState(null,'','#'+SC[s].id)}catch(e){}render()}
-
-/* ---- Theme: Auto follows the OS; Light and Dark pin data-theme and are remembered ---- */
-const TK='pivot-sim-theme';
-function setTheme(t,save){const r=document.documentElement;if(t==='light'||t==='dark')r.dataset.theme=t;else{delete r.dataset.theme;t='auto'}
- document.querySelectorAll('#theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
- if(save)try{t==='auto'?localStorage.removeItem(TK):localStorage.setItem(TK,t)}catch(e){}}
-$('theme').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTheme(b.dataset.t,true)});
-setTheme(document.documentElement.dataset.theme||'auto');
+function go(s){si=s;i=0;auto=false;sync();try{history.replaceState(null,'','#'+SC[s].id)}catch(e){}fitDialog();render()}
 
 /* ---- Wire up ---- */
-validate();drawLab();
-let lastG='';
-$('tabs').innerHTML=SC.map((s,k)=>{const h=s.g!==lastG?`<span class="grp">${esc(s.g)}</span>`:'';lastG=s.g;return h+`<button role="tab" data-s="${k}">${esc(s.tab)}</button>`}).join('');
-const CMH=heads('cmpt');
-$('cmpb').innerHTML=SC.map(s=>'<tr>'+(s.cmp||[]).map((c,j)=>`<td data-l="${CMH[j]}">${esc(c)}</td>`).join('')+'</tr>').join('');
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.s)});
-$('dots').addEventListener('click',e=>{const b=e.target.closest('button');if(b){i=+b.dataset.k;render()}});
-$('prev').onclick=()=>{if(i>0){i--;render()}};$('next').onclick=()=>{if(i<SC[si].steps.length-1){i++;render()}};
-$('rep').onclick=()=>play(SC[si].steps[i].f);
-$('auto').onclick=()=>{auto=!auto;sync();if(auto){if(i===SC[si].steps.length-1)i=0;render()}else clearTimeout(timer)};
-$('cp').onclick=()=>{navigator.clipboard.writeText($('cmdt').textContent).then(()=>{$('cp').textContent='Copied'},()=>{$('cp').textContent='Select & copy'})};
-addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.closest('input,textarea'))return;
- if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
-const fromHash=()=>{const k=SC.findIndex(s=>'#'+s.id===location.hash);return k<0?0:k};
-addEventListener('hashchange',()=>{const k=fromHash();if(k!==si)go(k)});
-if(SC.length)go(fromHash());else console.error('[scene check] no scenes loaded');
+validate();preload();if(!RM)setInterval(tick,TICK);
+function start(){
+ drawLab();
+ // The quest board: one row per chapter (scene group), in scene order.
+ const rows=[];SC.forEach((s,k)=>{let r=rows[rows.length-1];if(!r||r.g!==s.g)rows.push(r={g:s.g,b:[]});r.b.push(`<button role="tab" data-s="${k}">${esc(s.tab)}</button>`)});
+ $('tabs').innerHTML=rows.map(r=>`<div class="qrow" role="none"><span class="grp">${esc(r.g)}</span><div class="qbtn" role="none">${r.b.join('')}</div></div>`).join('');
+ const CMH=heads('cmpt');
+ $('cmpb').innerHTML=SC.map(s=>'<tr>'+(s.cmp||[]).map((c,j)=>`<td data-l="${CMH[j]}">${esc(c)}</td>`).join('')+'</tr>').join('');
+ $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.s)});
+ $('dots').addEventListener('click',e=>{const b=e.target.closest('button');if(b){i=+b.dataset.k;render()}});
+ $('prev').onclick=()=>{if(i>0){i--;render()}};$('next').onclick=()=>{if(i<SC[si].steps.length-1){i++;render()}};
+ $('more').onclick=()=>{if(typing)typing();else $('next').click()};
+ $('say').addEventListener('click',()=>{if(typing)typing()});
+ $('rep').onclick=()=>{const sc=SC[si];portrait(sc,stateAt(sc,i),sc.steps[i]);play(sc.steps[i].f)};
+ $('auto').onclick=()=>{auto=!auto;sync();if(auto){if(i===SC[si].steps.length-1)i=0;render()}else clearTimeout(timer)};
+ $('cp').onclick=()=>{if(!SC[si].steps[i].cmd)return;navigator.clipboard.writeText(cmdLines(SC[si].steps[i].cmd).map(l=>l.c).join('\n')).then(()=>{$('cp').textContent='Copied'},()=>{$('cp').textContent='Select & copy'})};
+ addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.closest('input,textarea'))return;
+  if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
+ const fromHash=()=>{const k=SC.findIndex(s=>'#'+s.id===location.hash);return k<0?0:k};
+ let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(fitDialog,150)});
+ addEventListener('hashchange',()=>{const k=fromHash();if(k!==si)go(k)});
+ if(SC.length)go(fromHash());else console.error('[scene check] no scenes loaded');
+}
+// SVG labels are measured, so wait for the pixel fonts (or give up after 2.5 s and use fallbacks).
+const fonts=document.fonts?Promise.all(['16px VT323','12px "Press Start 2P"'].map(f=>document.fonts.load(f))).catch(()=>{}):Promise.resolve();
+Promise.race([fonts,new Promise(r=>setTimeout(r,2500))]).then(start);
 }

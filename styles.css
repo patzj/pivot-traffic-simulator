@@ -1,107 +1,215 @@
-/* VOICE: a network lab tool, crisp and technical
-   IDEA: a network simulator in simulation mode, running your pivot lab
-   PICTURE: grid workspace, drawn devices, cables with link lights, envelope PDUs, event list
-   COLOUR and TYPE: cool grey workspace, blue tunnel, red pivot-side, slate local, violet data; Plex Sans + Plex Mono
-   LAYOUT: app-like toolbar, big workspace, sim controls, caption + tables below */
+/* VOICE: a retro RPG about networking, friendly but exact
+   IDEA: a hooded operator narrates a pivot quest in a pixel world
+   PICTURE: tiled world map, sprite devices, quiet cables under bold connections, envelope packets, dialog box
+   COLOUR and TYPE: muted parchment and sand, ink outlines, teal tunnel, blue local, red pivot side,
+   purple data, gold selection; VT323 for reading, Press Start 2P only for the logo and name tags
+   LAYOUT: header, quest board, game window (map, dialog, controls), links + event log, compendium */
 
-/* ---- Tokens and base. Every colour goes through light-dark(); data-theme pins one side. ---- */
-:root{color-scheme:light dark;
- --bg:light-dark(#f4f6f9,#0d1015);--ink:light-dark(#121722,#e7eaf0);--mute:light-dark(#5b6474,#98a1b2);--line:light-dark(#d6dbe3,#262c37);
- --card:light-dark(#fff,#161b23);--panel:light-dark(#fff,#141920);--grid:light-dark(#e3e8ef,#181d25);--grid2:light-dark(#d3dae4,#1f2530);
- --acc:light-dark(#1769e0,#4c94ff);--red:light-dark(#d63a40,#ff6168);--slate:light-dark(#66758a,#8b98ad);--vio:light-dark(#7c4dcc,#a887f0);
- --led:#26b34a;--led-ink:light-dark(#137a35,#4fd474);
- --hdr:light-dark(#fff,#0a0d12);--hdr-ink:light-dark(#121722,#eef2f8);--hdr-mute:light-dark(#5b6474,#aeb8c8);--hdr-line:light-dark(#d6dbe3,#1c2230);
- --tab:light-dark(#eef1f6,#273043);--tab-line:light-dark(#d3d9e3,#334058);--tab-ink:light-dark(#1b2230,#dfe6f2);--grp:light-dark(#5b6474,#8d99ad);
- --term:light-dark(#1b2230,#0a0d12);--term-line:#334058;--term-ink:#e6ebf3}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(20px,3vw,40px) max(4vw,14px)}.wrap{max-width:1240px;margin:0 auto}
-h1,h2,h3{font-weight:600;line-height:1.1;text-wrap:balance;margin:0}code{font-family:'IBM Plex Mono',monospace;font-size:.88em;overflow-wrap:anywhere}
-a{color:var(--acc)}
+/* ---- Tokens. Light only, kept muted so nothing glares. ---- */
+:root{color-scheme:light;
+ --bg:#d9d3c3;--bg2:#cdc5ae;--card:#ebe5d3;--card2:#e0d8c2;--slot:#f3eedf;--hi:#f8f3e6;--sh:#c3b99f;
+ --ink:#2a2633;--mute:#5a5566;--soft:#4f4a5c;--line2:#beb59d;--drop:rgba(42,38,51,.2);
+ --gold:#d9a441;--gold-hi:#f0cf86;--gold-sh:#b07f26;--gold-ink:#7a520e;
+ --teal:#1f9e94;--blue:#3f6fb5;--red:#c8443f;--vio:#7b52b8;--green:#3e9a4f;
+ --term:#2f3b38;--term-ink:#d4ecd8;--link:#2f5694;
+ /* Two pixel fonts. VT323 carries all reading text, digits included. Press Start 2P is display
+    only: the logo, the name tags and the compendium heading, never below 12 px, never in the SVG. */
+ --f-pix:'Press Start 2P',ui-monospace,monospace;--f-txt:'VT323',ui-monospace,monospace;
+ /* The pixel box: a 4 px ink outline with notched corners, a bevel, and a hard drop shadow. */
+ --px-o:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink);
+ scrollbar-color:var(--ink) var(--bg2)}
+/* --k: the kind's colour, --kt: its text shade, --kf: its light tint for flashes */
+.k-tun{--k:var(--teal);--kt:#156b64;--kf:#a3d0c3}.k-loc{--k:var(--blue);--kt:#2f5694;--kf:#afbecf}.k-new{--k:var(--red);--kt:#9f312d;--kf:#e3ada2}.k-data{--k:var(--vio);--kt:#5f3c95;--kf:#c5b3d0}
+*{box-sizing:border-box;min-width:0;border-radius:0}
+::selection{background:var(--gold-hi);color:var(--ink)}
+body{margin:0;background:var(--bg);color:var(--ink);font:21px/1.35 var(--f-txt);overflow-x:clip}
+img{image-rendering:pixelated}
+.band{padding:clamp(18px,2.6vw,34px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-txt);font-weight:400;line-height:1.1;text-wrap:balance;margin:0}
+/* VT323 has one weight, so emphasis is a marker stroke instead of faux bold. */
+b,strong{font-weight:400;background:linear-gradient(transparent 55%,rgba(217,164,65,.45) 55%)}
+code{font:inherit;background:rgba(42,38,51,.08);padding:0 3px;overflow-wrap:anywhere}
+a{color:var(--link);text-decoration-thickness:2px;text-underline-offset:3px}a:hover{background:var(--gold-hi)}
+a:focus-visible{outline:4px dashed var(--gold-ink);outline-offset:2px}
 pre,.scroll{overflow-x:auto}
-button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}button:disabled{opacity:.35;cursor:default}
-.k-tun{--k:var(--acc)}.k-new{--k:var(--red)}.k-loc{--k:var(--slate)}.k-data{--k:var(--vio)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@keyframes blink{50%{opacity:0}}
 
-/* ---- Header, tabs and theme switch ---- */
-.top{background:var(--hdr);color:var(--hdr-ink);border-bottom:1px solid var(--hdr-line);padding:18px max(4vw,14px) 0}
-.toprow{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 20px;margin-bottom:8px}
-.top h1{font-size:clamp(26px,3.6vw,40px)}.top p{margin:0 0 14px;max-width:72ch;color:var(--hdr-mute)}
-.theme{display:inline-flex;flex:none;border:1px solid var(--tab-line);border-radius:9px;overflow:hidden}
-.theme button{border:0;border-radius:0;background:var(--tab);color:var(--tab-ink);font-size:14px;padding:0 12px}.theme button+button{border-left:1px solid var(--tab-line)}
-.theme button[aria-pressed=true]{background:var(--acc);color:#fff}
-.tabs{display:flex;gap:6px;padding-bottom:12px}.tabs button{flex:none;white-space:nowrap;background:var(--tab);border-color:var(--tab-line);color:var(--tab-ink)}
-.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}.tabs .grp{flex:none;align-self:center;font-size:13px;color:var(--grp);padding:0 2px 0 10px}
+/* ---- Pixel box ---- */
+.px{box-shadow:var(--px-o),inset 4px 4px 0 0 var(--hi),inset -4px -4px 0 0 var(--sh),10px 10px 0 0 var(--drop);margin:4px}
+.pane{position:relative;background:var(--card);padding:28px 20px 18px}.pane+.pane{margin-top:26px}
+.pane h3{font-size:21px;letter-spacing:.03em;text-transform:uppercase;margin-bottom:12px;color:var(--mute)}
+.nametag{position:absolute;top:-15px;left:16px;font:12px/1 var(--f-pix);text-transform:uppercase;background:var(--ink);color:var(--card);padding:8px 10px 6px;box-shadow:0 0 0 2px var(--card)}
 
-/* ---- Workspace window ---- */
-#stitle{font-size:clamp(21px,2.4vw,28px);margin:2px 0 6px}#skey{margin:0 0 14px;max-width:85ch;color:var(--mute)}
-.win{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);box-shadow:0 10px 30px -18px rgba(10,20,40,.45)}
-.wbar{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
-.wbar b{color:var(--ink);font-weight:600}.mode{margin-left:auto;display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);font-weight:600;padding:3px 10px;border-radius:99px}
-.mode i{width:8px;height:8px;border-radius:50%;background:var(--acc)}
-.figw{overflow-x:auto}#fig{display:block;width:100%;min-width:780px;height:auto}
+/* ---- Buttons ---- */
+button{--b:#efe9d8;--bh:var(--hi);--bs:var(--sh);font:21px/1 var(--f-txt);color:var(--ink);background:var(--b);border:0;min-height:44px;padding:0 16px;margin:4px;cursor:pointer;
+ box-shadow:var(--px-o),inset 4px 4px 0 0 var(--bh),inset -4px -4px 0 0 var(--bs),0 8px 0 0 var(--drop)}
+button:hover{--b:#f6f1e2}
+button:active:not(:disabled){transform:translateY(4px);box-shadow:var(--px-o),inset 4px 4px 0 0 var(--bs)}
+button:focus-visible{outline:4px dashed var(--gold-ink);outline-offset:8px}
+button:disabled{opacity:.45;cursor:not-allowed;--b:#e2dccb}
+button svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges;flex:none}
+.pri,.tabs button[aria-selected=true],.dots button.on{--b:var(--gold);--bh:var(--gold-hi);--bs:var(--gold-sh)}
+.pri:hover,.tabs button[aria-selected=true]:hover{--b:#e2b252}
+/* The RPG menu cursor: a stepped triangle, blinking */
+.tabs button::before{content:'';display:inline-block;width:6px;height:10px;margin-right:8px;vertical-align:1px;background:currentColor;visibility:hidden;
+ clip-path:polygon(0 0,33% 0,33% 10%,67% 10%,67% 30%,100% 30%,100% 70%,67% 70%,67% 90%,33% 90%,33% 100%,0 100%)}
+.tabs button[aria-selected=true]::before{visibility:visible;animation:blink 1s step-end infinite}
+.tabs button:hover::before{visibility:visible}
 
-/* ---- SVG: lab, hosts, cables ---- */
-#fig .gm{stroke:var(--grid)}#fig .gM{stroke:var(--grid2)}#fig .wsb{fill:var(--bg)}
-#fig .zone{stroke-width:1.5;stroke-dasharray:7 6}#fig .z1{fill:color-mix(in srgb,var(--acc) 6%,transparent);stroke:color-mix(in srgb,var(--acc) 45%,transparent)}
-#fig .z2{fill:color-mix(in srgb,var(--red) 6%,transparent);stroke:color-mix(in srgb,var(--red) 45%,transparent)}
-#fig .zp rect{fill:var(--card);stroke:var(--line)}#fig .zp text{font:600 12px 'IBM Plex Sans',system-ui,sans-serif;fill:var(--mute)}
-#fig .dev>rect{filter:drop-shadow(0 6px 10px rgba(10,20,40,.16));fill:var(--card);stroke:var(--line);stroke-width:1.2}#fig .hd{fill:color-mix(in srgb,var(--ink) 4%,var(--card))}
-#fig .dev.dim{opacity:.35}
-#fig .hn{font:600 15px 'IBM Plex Sans',system-ui,sans-serif;fill:var(--ink)}#fig .ip{font:11px 'IBM Plex Mono',ui-monospace,monospace;fill:var(--mute)}
-#fig .cable{stroke:light-dark(#2a2f38,#7d8796);stroke-width:2.5}#fig .led{fill:var(--led)}#fig .port{fill:light-dark(#3a4352,#596579);stroke:var(--card);stroke-width:1.5}
-#fig #blk path{fill:none;stroke:var(--red);stroke-width:1.6;stroke-dasharray:6 6}#fig #blk text{font:600 12px 'IBM Plex Sans',system-ui,sans-serif;fill:var(--red)}
+/* ---- Header: logo and quest board. On wide screens they share one row. ---- */
+.title{padding:clamp(16px,2.4vw,26px) max(4vw,16px) clamp(16px,2.2vw,24px);border-bottom:4px solid var(--ink);background:var(--bg2)}
+.top{display:grid;gap:22px}
+.logo h1{font:clamp(22px,3.6vw,40px)/1.2 var(--f-pix);text-shadow:4px 4px 0 var(--sh)}
+@media(min-width:1200px){.logo h1{font-size:clamp(22px,2.6vw,40px)}.top{grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:40px}}
+.logo .sub{font-size:clamp(20px,2.2vw,24px);color:var(--soft);margin:8px 0 0}
+@media(min-width:1400px){.wrap{max-width:1640px}}
+
+/* ---- Quest board: one row per chapter, buttons in equal columns ---- */
+.menu .pane{padding:26px 16px 12px;margin:4px 4px 8px}
+.tabs{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:6px 18px}
+.qrow{display:contents}
+.qbtn{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:4px 10px}
+.tabs button{white-space:nowrap;justify-self:stretch}
+.tabs .grp{font-size:20px;letter-spacing:.04em;color:var(--mute);text-transform:uppercase;padding-left:6px}
+@media(max-width:600px){.tabs{grid-template-columns:minmax(0,1fr);gap:2px}.qbtn+.grp{margin-top:10px}}
+
+/* ---- Quest title and the game window: map, operator panel, controls ---- */
+.game{padding-top:clamp(14px,1.6vw,20px)}
+.quest{margin:0 4px 12px}
+#stitle{font-size:clamp(26px,2.6vw,32px)}#skey{font-size:20px;margin:4px 0 0;max-width:110ch;color:var(--soft)}
+.win{background:var(--card);display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "map" "dlg" "sim"}
+.wbar{grid-area:bar}.figw{grid-area:map}.dialog{grid-area:dlg}.sim{grid-area:sim}
+.wbar{display:flex;align-items:center;gap:12px;padding:6px 16px;border-bottom:4px solid var(--ink);background:var(--card2);font-size:19px;color:var(--mute)}
+.wbar b{font-size:20px;color:var(--ink);text-transform:uppercase;letter-spacing:.04em;background:none}
+.mode{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-size:19px;text-transform:uppercase;color:#156b64;white-space:nowrap}
+.mode .clock{text-transform:none;color:var(--mute);min-width:5.5ch;text-align:right;font-variant-numeric:tabular-nums}
+.mode i{width:8px;height:8px;background:var(--teal);box-shadow:0 0 0 2px var(--ink);animation:blink 1.2s step-end infinite}
+/* The map never grows past its design height; wider boxes show more floor at the sides. */
+.figw{overflow-x:auto;background:#d3cbb5}#fig{display:block;width:100%;min-width:780px;height:auto;max-height:480px}
+/* Wide screens: the map, no larger than its design size, with the operator panel beside it. If the
+   panel is the taller of the two, the map stays centred and the floor tiles fill the space around it. */
+@media(min-width:1400px){
+ .win{grid-template-columns:minmax(0,1000px) minmax(440px,1fr);grid-template-areas:"bar bar" "map dlg" "sim sim"}
+ .figw{overflow:hidden;display:grid}#fig{min-width:0;height:100%;max-height:none}
+ .dialog{border-top:0;border-left:4px solid var(--ink)}}
+.note{font-size:20px;color:var(--soft);margin:14px 4px 0}
+
+/* ---- SVG: world, hosts, cables. Every label is VT323. ---- */
+#fig rect,#fig path,#fig line,#fig polyline{shape-rendering:crispEdges}
+#fig image{image-rendering:pixelated}
+/* Unhinted metrics, so a label measures the same at every scale of the map. */
+#fig text{font-family:var(--f-txt);text-rendering:geometricPrecision}
+#fig .t1{fill:#d5ceb9}#fig .t2{fill:#d0c8b1}
+#fig .zone{stroke-width:3;stroke-dasharray:12 8}#fig .z1{fill:rgba(31,158,148,.07);stroke:rgba(21,107,100,.55)}#fig .z2{fill:rgba(200,68,63,.07);stroke:rgba(159,49,45,.55)}
+#fig .zp rect{fill:var(--card);stroke:var(--ink);stroke-width:2}#fig .zp text{font-size:17px;fill:var(--ink)}
+#fig .dev .card{fill:var(--card);stroke:var(--ink);stroke-width:4;filter:drop-shadow(6px 6px 0 var(--drop))}
+#fig .dev .hd{fill:var(--card2)}#fig .dev .hdl{fill:var(--ink)}
+#fig .dev.dim{opacity:.45}
+#fig .hn{font-size:26px;fill:var(--ink)}#fig .ip{font-size:17px;fill:var(--soft)}
+/* Cables are the physical links: quiet, so the connections drawn over them stand out. */
+#fig .cab{fill:#a69e88}
+#fig .port{fill:var(--card);stroke:var(--ink);stroke-width:2.5}
+#fig .nic{font-size:17px;fill:var(--mute)}
+#fig #blk>rect{fill:var(--red)}#fig .nr rect{fill:var(--card);stroke:var(--red);stroke-width:2}#fig .nr text{font-size:17px;fill:#9f312d}
 
 /* ---- SVG: connection wires (one per row of the connection table) ---- */
-#fig .wire{fill:none;stroke:var(--k);stroke-width:2;stroke-opacity:.6;stroke-linejoin:round}
-#fig .tp{fill:none;stroke:var(--acc);stroke-width:18;stroke-opacity:.18;stroke-linecap:round}
-#fig .tf{fill:none;stroke:var(--acc);stroke-width:3;stroke-dasharray:9 9;stroke-linejoin:round;animation:flow 1s linear infinite}
-@keyframes flow{to{stroke-dashoffset:-18}}#fig .tunl{font:600 11px 'IBM Plex Mono',ui-monospace,monospace;fill:var(--acc)}
-#fig .wn circle{fill:var(--card);stroke:var(--k);stroke-width:1.6}#fig .wn text{font:600 9.5px 'IBM Plex Mono',ui-monospace,monospace;fill:var(--k)}
+#fig .wire{fill:none;stroke:var(--k);stroke-width:3;stroke-linejoin:miter;stroke-linecap:square}
+/* The tunnel: a teal band with a light centre line that moves along it. */
+#fig .tb{fill:none;stroke:var(--k);stroke-width:8;stroke-linejoin:miter}
+#fig .tf{fill:none;stroke:#e3f5f1;stroke-width:2;stroke-dasharray:6 6;stroke-linejoin:miter;animation:flow .8s steps(4) infinite}
+@keyframes flow{to{stroke-dashoffset:-12}}
+/* Where a connection docks on a process */
+#fig #ends rect{fill:var(--k);stroke:var(--ink);stroke-width:2}
+#fig .tunl rect{fill:var(--ink)}#fig .tunl text{font-size:17px;fill:#bdf0e8}
+#fig .wn rect{fill:var(--card);stroke:var(--k);stroke-width:2.5}#fig .wn text{font-size:16px;fill:var(--kt)}
 
-/* ---- SVG: process chips ---- */
-#fig .chip rect{fill:color-mix(in srgb,var(--ink) 4%,var(--card));stroke:var(--line);stroke-width:1.2}
-#fig .chip.lis rect{stroke:var(--ink);stroke-opacity:.6;stroke-dasharray:5 3}#fig .chip.hl rect{stroke:var(--acc);stroke-width:2.2;stroke-dasharray:none;stroke-opacity:1}
-#fig .chip.rx rect{animation:rx .9s ease-out}
-@keyframes rx{from{stroke:var(--k);stroke-width:3.4;stroke-opacity:1;stroke-dasharray:none;fill:color-mix(in srgb,var(--k) 22%,var(--card))}}
-#fig .cn{font:600 12px 'IBM Plex Sans',system-ui,sans-serif;fill:var(--ink)}
-#fig .ct{font:10.5px 'IBM Plex Mono',ui-monospace,monospace;fill:var(--mute)}#fig .lis .ct{fill:var(--ink)}
-#fig .tag{font:600 9px 'IBM Plex Mono',ui-monospace,monospace;fill:var(--led-ink)}#fig .pd{fill:var(--slate)}#fig .lis .pd{fill:var(--led)}
-#fig .cnote{font:600 10px 'IBM Plex Mono',ui-monospace,monospace;fill:var(--acc)}
+/* ---- SVG: process chips, drawn as item slots ---- */
+#fig .chip .slot{fill:var(--slot);stroke:var(--ink);stroke-width:3}#fig .chip .bev{fill:var(--sh)}
+#fig .chip.lis .slot{stroke-dasharray:6 4}
+#fig .chip.hl .slot{stroke:var(--gold-ink);stroke-width:4;stroke-dasharray:none;fill:#f6eacb}
+#fig .cur{fill:var(--gold-ink);animation:blink 1s step-end infinite}
+#fig .chip.rx .slot{animation:rx .9s steps(3)}
+@keyframes rx{from{fill:var(--kf);stroke:var(--k)}}
+#fig .cn{font-size:18px;fill:var(--ink)}
+#fig .ct{font-size:17px;fill:var(--soft)}#fig .lis .ct{fill:var(--ink)}
+#fig .tag rect{fill:var(--green)}#fig .tag text{font-size:15px;fill:var(--slot)}
+#fig .pd{fill:var(--mute)}#fig .lis .pd{fill:var(--green)}
+#fig .cnote{font-size:17px;fill:#156b64}
 
 /* ---- SVG: packets in flight ---- */
-#fig .tr{fill:none;stroke:var(--k);stroke-width:2.2;stroke-opacity:.45;stroke-linejoin:round}
-#fig .env{fill:var(--k);stroke:color-mix(in srgb,var(--k) 70%,#000);stroke-width:1}#fig .flap{fill:none;stroke:#fff;stroke-width:1.6;stroke-linejoin:round}
-#fig .pill{fill:light-dark(#1b2230,#e7eaf0);fill-opacity:.92}#fig .pk text{font:600 10.5px 'IBM Plex Mono',ui-monospace,monospace;fill:light-dark(#fff,#0d1015)}
-#fig .pulse{fill:none;stroke:var(--k);stroke-width:3;transform-box:fill-box;transform-origin:center;animation:pulse .8s ease-out forwards}
-@keyframes pulse{from{transform:scale(.3);opacity:1}to{transform:scale(2.2);opacity:0}}
-#fig .xx{stroke:var(--red);stroke-width:4;stroke-linecap:round;fill:none}#fig .xt{font:600 11.5px 'IBM Plex Sans',system-ui,sans-serif;fill:var(--red)}
+#fig .tr{fill:none;stroke:var(--k);stroke-width:3;stroke-opacity:.5;stroke-linejoin:miter}
+#fig .lbl rect{fill:var(--ink)}#fig .lbl .kb{fill:var(--k)}#fig .lbl text{font-size:17px;fill:var(--slot)}
+#fig .burst rect{fill:var(--k);animation:burst .5s steps(4) forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+#fig .xx rect{fill:var(--red)}
+#fig .xt{font-size:18px;fill:#9f312d;stroke:var(--card);stroke-width:4;paint-order:stroke}
 
 /* ---- Sim controls ---- */
-.sim{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
-.sim button{min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px}.sim svg{width:16px;height:16px;fill:currentColor}
-.sim .pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}.pri .i-pause,.pri.on .i-play{display:none}.pri.on .i-pause{display:inline}
-.clock{font:13px 'IBM Plex Mono',ui-monospace,monospace;color:var(--mute);margin-left:auto;white-space:nowrap}
-.dots{display:flex;gap:4px;flex-wrap:wrap}.dots button{min-height:30px;min-width:30px;padding:0;font-size:12px}.dots button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
-.note{font-size:13px;color:var(--mute);margin:8px 2px 0}
+.sim{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px 12px;border-top:4px solid var(--ink);background:var(--card2)}
+.sim button{min-width:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.pri .i-pause,.pri.on .i-play{display:none}.pri.on .i-pause{display:inline}
+.dots{display:flex;gap:2px;flex-wrap:wrap;margin-left:14px}.dots button{min-height:36px;min-width:36px;padding:0;font-size:20px}
+.sim .rep{margin-left:auto}
+@media(max-width:600px){.dots{order:3;flex-basis:100%;margin-left:0}.sim .bl{display:none}}
 
-/* ---- Caption, connection table, event list ---- */
-.cap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,2.5vw,32px);align-items:start}
-@media(max-width:880px){.cap{grid-template-columns:minmax(0,1fr)}}
-.pane{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}.pane+.pane{margin-top:16px}
-.pane h3{font-size:15px;margin-bottom:10px;color:var(--mute);font-weight:600}
-#sh{font-size:21px;margin-bottom:8px;color:var(--ink)}#sx{margin:0 0 12px}
-.cmd[hidden]{display:none}.cmd{display:flex;background:var(--term);border-radius:8px;color:var(--term-ink)}.cmd pre{margin:0;padding:12px 14px;flex:1;font:13.5px/1.5 'IBM Plex Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere}
-.cmd button{background:none;border:0;border-left:1px solid var(--term-line);border-radius:0 8px 8px 0;color:#cfd8e6;font-size:14px}
-table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;font-weight:600;color:var(--mute);font-size:12.5px;border-bottom:1.5px solid var(--line);padding:6px 8px}
-td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}td code{font-size:12.5px;white-space:nowrap}
-.sq{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--k);vertical-align:-1px;margin-right:6px}.num{text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12.5px}
+/* ---- Dialog box: the operator narrates the step ----
+   A lead block (portrait beside the step label and heading, then the text and ▼), then the terminal.
+   fitDialog() fixes the lead's height per quest, so the terminal always starts at the same place. */
+.dialog{position:relative;display:flex;flex-direction:column;gap:12px;background:var(--card);padding:24px 18px 16px;border-top:4px solid var(--ink)}
+.dialog .nametag{left:20px}
+.lead{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"por hd" "say say";column-gap:14px;align-content:start}
+.portrait{grid-area:por;position:relative;width:64px;height:80px;overflow:hidden;margin:4px;background:linear-gradient(#c3ccce 0 40%,#cfd3cb 40% 72%,#c4b998 72% 100%);box-shadow:var(--px-o),inset -4px -4px 0 0 rgba(42,38,51,.15)}
+.portrait img{position:absolute;width:104px;height:104px;left:-20px;top:-14px}
+.hd{grid-area:hd;align-self:center}
+.pos{font-size:19px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:0 0 4px}
+#sh{font-size:28px}
+/* The ▼ sits in the bottom-right corner of the text, which keeps clear of it. */
+.say{grid-area:say;position:relative;margin-top:10px;padding-right:34px}#sx,.typed{margin:0;font-size:22px;line-height:1.3}
+.typed{position:absolute;inset:0 34px 0 0}.typed code:empty{display:none}
+#sx.ghost,#sx.ghost *{color:transparent;background:none}
+.more{position:absolute;right:-8px;bottom:-4px;width:40px;height:32px;min-height:0;padding:0;background:none;box-shadow:none;margin:0}
+.more::before{content:'';position:absolute;inset:8px 13px;background:var(--ink);opacity:.3;
+ clip-path:polygon(0 0,100% 0,100% 25%,83% 25%,83% 50%,67% 50%,67% 75%,33% 75%,33% 50%,17% 50%,17% 25%,0 25%)}
+.dialog.ready .more::before{opacity:1;animation:blink 1s step-end infinite}
+.more:hover,.more:active:not(:disabled){background:var(--gold-hi);box-shadow:none;transform:none}
+.more:disabled{opacity:1}.dialog.ready .more:disabled::before{opacity:.15;animation:none}
+/* The terminal: always docked, a title bar with Copy, then one row per command line. */
+.cmd{margin:0 4px 4px;background:var(--term);color:var(--term-ink);box-shadow:var(--px-o);display:flex;flex-direction:column}
+.cbar{display:flex;align-items:center;justify-content:space-between;padding:0 2px 0 12px;background:#26302d;font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:#93aaa2}
+.cbar button{min-height:28px;margin:4px;padding:0 12px;font-size:18px}
+.cmd pre{margin:0;padding:8px 14px 10px;flex:1;font:21px/1.15 var(--f-txt);display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 1ch;align-content:start;align-items:baseline;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmd .pr{color:#8fd1a7;user-select:none;white-space:nowrap}
+.cmd .tk{display:inline-block;max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap}
+.cmd .cmt{color:#93aaa2;margin-left:1ch}
+.cmd .nil{color:#93aaa2}
+.cmd.none .cbar button{visibility:hidden}
+@media(max-width:600px){.dialog{padding:24px 14px 16px}#sh{font-size:25px}#sx,.typed{font-size:21px}.cmd pre{font-size:19px}}
+
+/* ---- Connection table, event list ---- */
+.cap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:clamp(20px,2.5vw,34px);align-items:start}
+@media(max-width:1100px){.cap{grid-template-columns:minmax(0,1fr)}.cap .pane+.pane{margin-top:12px}}
+.cap .pane+.pane{margin-top:4px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:20px;line-height:1.2}
+th{text-align:left;font-size:18px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);background:var(--card2);border-bottom:4px solid var(--ink);padding:6px 8px}
+td{border-bottom:2px solid var(--line2);padding:7px 8px;vertical-align:top}
+tbody tr:nth-child(even) td{background:rgba(42,38,51,.035)}
+td code{background:none;padding:0;white-space:nowrap}
+.sq{display:inline-block;width:12px;height:12px;background:var(--k);box-shadow:0 0 0 2px var(--ink);vertical-align:0;margin:0 8px 0 2px}
+.num{text-align:right}
 #led td:nth-child(2){white-space:nowrap}
-.wnum{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.6px solid var(--k);color:var(--k);font:600 11px 'IBM Plex Mono',ui-monospace,monospace}
-.empty{color:var(--mute)}#ev tr{animation:in .35s ease-out}@keyframes in{from{background:color-mix(in srgb,var(--acc) 18%,transparent)}}
-.ty{font:600 11.5px 'IBM Plex Mono',ui-monospace,monospace;padding:2px 7px;border-radius:5px;background:color-mix(in srgb,var(--k) 16%,transparent);color:var(--k)}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack td.empty{padding-inline-start:0}td code{white-space:normal}}
+.wnum{display:inline-grid;place-items:center;width:24px;height:24px;background:var(--slot);box-shadow:inset 0 0 0 3px var(--k);color:var(--kt);font-size:18px;line-height:1}
+.empty{color:var(--mute)}#ev tr{animation:in .45s steps(3)}@keyframes in{from{background:var(--gold-hi)}}
+.ty{font-size:19px;line-height:1;padding:2px 6px;background:color-mix(in srgb,var(--k) 16%,transparent);color:var(--kt);box-shadow:inset 0 0 0 2px var(--k)}
+@media(max-width:600px){table{font-size:19px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:2px solid var(--line2)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;background:none!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack td.empty{padding-inline-start:0}td code{white-space:normal}}
 
-/* ---- Comparison and references ---- */
-.cmp td:first-child{font-weight:600;white-space:nowrap}.rule{max-width:80ch;margin:16px 0 0}
+/* ---- Compendium ---- */
+.comp h2{font:clamp(12px,1.6vw,16px)/1.5 var(--f-pix);margin:4px 0 16px}
+.comp h3{font-size:22px;letter-spacing:.04em;text-transform:uppercase;margin:26px 0 8px;color:var(--ink)}
+.cmp td:first-child{white-space:nowrap}
+.rule{max-width:80ch;margin:18px 0 0}
+.refs{list-style:none;margin:0;padding:0}
+.refs li{padding-left:22px;position:relative;margin:4px 0}
+.refs li::before{content:'';position:absolute;left:2px;top:.45em;width:8px;height:8px;background:var(--teal);box-shadow:0 0 0 2px var(--ink)}
+.legal{font-size:20px;color:var(--soft);margin:18px 0 0}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
