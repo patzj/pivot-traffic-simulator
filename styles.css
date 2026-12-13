@@ -26,7 +26,9 @@
 .k-tun{--k:var(--teal);--kt:#156b64;--kf:#a3d0c3}.k-loc{--k:var(--blue);--kt:#2f5694;--kf:#afbecf}.k-new{--k:var(--red);--kt:#9f312d;--kf:#e3ada2}.k-data{--k:var(--vio);--kt:#5f3c95;--kf:#c5b3d0}
 *{box-sizing:border-box;min-width:0;border-radius:0}
 ::selection{background:var(--gold-hi);color:var(--ink)}
-body{margin:0;background:var(--bg);color:var(--ink);font:21px/1.35 var(--f-txt);overflow-x:clip}
+/* Line heights are whole pixels. Text is drawn on whole pixels, so a fractional line moves every box below it off the
+   grid, and the space above and below letters inside badges and buttons comes out uneven. */
+body{margin:0;background:var(--bg);color:var(--ink);font:21px/28px var(--f-txt);overflow-x:clip}
 img{image-rendering:pixelated}
 .wrap{max-width:1880px;margin:0 auto;padding-inline:clamp(12px,2vw,24px)}
 h1,h2,h3{font-family:var(--f-txt);font-weight:400;line-height:1.1;text-wrap:balance;margin:0}
@@ -41,7 +43,7 @@ pre,.scroll{overflow-x:auto}
 /* ---- Pixel box: outline plus a hard drop shadow, no bevel, so all four edges read the same ---- */
 .px{box-shadow:var(--px-o),var(--lift);margin:4px}
 .pane{position:relative;background:var(--card);padding:30px 20px 18px}
-.pane h3{font-size:21px;letter-spacing:.03em;text-transform:uppercase;margin-bottom:12px;color:var(--mute)}
+.pane h3{font-size:21px;line-height:23px;letter-spacing:.03em;text-transform:uppercase;margin-bottom:12px;color:var(--mute)}
 /* A name tag sits centred on the top outline of a free-standing panel. */
 .nametag{position:absolute;top:-15px;left:16px;font:12px/1 var(--f-pix);text-transform:uppercase;background:var(--ink);color:var(--card);padding:8px 10px 6px;box-shadow:0 0 0 4px var(--card)}
 
@@ -53,11 +55,14 @@ button:hover{--b:#f6f1e2}
 button:active:not(:disabled),button[aria-pressed=true]{box-shadow:var(--px-o),inset 4px 4px 0 0 var(--bs),inset -4px -4px 0 0 var(--bh),0 8px 0 0 var(--drop)}
 button:focus-visible{outline:4px dashed var(--gold-ink);outline-offset:8px}
 button:disabled{opacity:.45;cursor:not-allowed;--b:#e2dccb}
-button svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges;flex:none}
+/* Each icon's viewBox is cropped to its drawn pixels, so the button's padding is the space you see. Every label sits in a
+   span trimmed to its capitals, so centring the span centres the letters, level with the icon. */
+button svg{fill:currentColor;shape-rendering:crispEdges;flex:none}
+button span{display:block;text-box:trim-both cap alphabetic}
 .pri,.dots button.on{--b:var(--gold);--bh:var(--gold-hi);--bs:var(--gold-sh)}
 .pri:hover:not(:disabled){--b:#e2b252}
 /* The RPG menu cursor: a stepped triangle, blinking on the current entry */
-.qlog a::before{content:'';flex:none;align-self:center;width:6px;height:10px;background:currentColor;visibility:hidden;
+.qlog a::before{content:'';flex:none;align-self:baseline;position:relative;bottom:1px;width:6px;height:10px;background:currentColor;visibility:hidden;
  clip-path:polygon(0 0,33% 0,33% 10%,67% 10%,67% 30%,100% 30%,100% 70%,67% 70%,67% 90%,33% 90%,33% 100%,0 100%)}
 
 /* ---- Header: the logo and subtitle. Quests live beside the game, not here. ---- */
@@ -82,35 +87,37 @@ button svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges;f
 
 /* ---- Quest log: one chapter per scene group, in scene order ---- */
 .qlog{background:var(--card);padding:30px 10px 12px}
-.qlog .grp{font-size:18px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:0 8px 4px;margin-bottom:4px;border-bottom:2px solid var(--line2)}
+.qlog .grp{font-size:18px;line-height:20px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:0 8px 4px;margin-bottom:4px;border-bottom:2px solid var(--line2)}
 .qlog .chap+.chap{margin-top:14px}
 .qlog ul{list-style:none;margin:0;padding:0}
-.qlog a{display:flex;align-items:baseline;gap:8px;padding:6px 8px;color:var(--ink);text-decoration:none;font-size:21px;line-height:1.1}
+.qlog a{display:flex;align-items:baseline;gap:8px;padding:6px 8px 7px;color:var(--ink);text-decoration:none;font-size:21px;line-height:23px}
 .qlog a:hover{background:var(--gold-hi)}.qlog a:hover::before{visibility:visible}
 .qlog a[aria-current]{background:var(--gold)}
 .qlog a[aria-current]::before{visibility:visible;animation:blink 1s step-end infinite}
 .qlog a:focus-visible{outline-offset:-4px}
 .qn{flex:1;white-space:nowrap}
-.qp{flex:none;display:inline-flex;align-items:baseline;gap:5px;font-size:18px;color:var(--mute);font-variant-numeric:tabular-nums}
+.qp{flex:none;display:inline-flex;align-items:baseline;gap:5px;font-size:18px;line-height:18px;color:var(--mute);font-variant-numeric:tabular-nums}
 .qlog a[aria-current] .qp{color:var(--ink)}
-/* A cleared quest gets a pixel tick */
-.qlog a.done .qp{color:#2c6e38}.qlog a.done .qp::before{content:'';align-self:center;width:10px;height:8px;background:currentColor;
+/* A cleared quest gets a pixel tick. Like the cursor, it stands on the baseline, 1 px up, so it is centred on the capitals. */
+.qlog a.done .qp{color:#2c6e38}.qlog a.done .qp::before{content:'';align-self:baseline;position:relative;bottom:1px;width:10px;height:8px;background:currentColor;
  clip-path:polygon(0 50%,20% 50%,20% 75%,40% 75%,40% 50%,60% 50%,60% 25%,80% 25%,80% 0,100% 0,100% 25%,80% 25%,80% 50%,60% 50%,60% 75%,40% 75%,40% 100%,20% 100%,20% 75%,0 75%)}
 
 /* ---- The game window: title bar, map, operator, controls. Regions meet at 4 px dividers. ---- */
 .win{background:var(--card);display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "map" "dlg" "sim"}
 .wbar{grid-area:bar;display:flex;align-items:center;gap:8px 16px;padding:6px 14px 6px 10px;border-bottom:4px solid var(--ink);background:var(--card2)}
-.qbtn{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px}
+/* A button's 4 px drop shows on a light bar, so it counts: 2 px more margin below than above centres outline and drop together. */
+.qbtn{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;margin:2px 4px 6px}
 .qbtn[aria-expanded=true]{--b:var(--gold);--bh:var(--gold-hi);--bs:var(--gold-sh)}
 .qt{flex:1}
-#stitle{font-size:26px;line-height:1.05}
-#skey{margin:2px 0 0;font-size:19px;line-height:1.15;color:var(--soft)}
+#stitle{font-size:26px;line-height:27px}
+#skey{margin:3px 0 0;font-size:19px;line-height:22px;color:var(--soft)}
 @media(max-width:700px){.wbar{flex-wrap:wrap}.qt{order:3;flex-basis:100%}}
 /* Stacked, the operator's top border divides it from the map. Beside the map, its left border does,
    and the title bar's bottom border is the only line above it. */
 .dialog{border-top:4px solid var(--ink)}
 /* The map never grows past its design height; wider boxes show more floor at the sides. */
-.figw{grid-area:map;overflow-x:auto;background:#d3cbb5}#fig{display:block;width:100%;min-width:780px;height:auto;max-height:480px}
+/* Scaled to the window, the map's height is rounded up to a whole pixel, so the boxes under it stay on the pixel grid. */
+.figw{grid-area:map;overflow-x:auto;background:#d3cbb5;container-type:inline-size}#fig{display:block;width:100%;min-width:780px;height:round(up,min(480px,max(48cqw,374.4px)),1px)}
 /* From 1200 px the operator sits beside the map. The map takes up to its full 1000 px first, the
    operator the rest. If the operator is the taller of the two, the map stays centred and the floor
    tiles fill the space around it. */
@@ -180,11 +187,13 @@ button svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges;f
 .portrait{grid-area:por;position:relative;width:64px;height:80px;overflow:hidden;margin:4px;background:linear-gradient(#c3ccce 0 40%,#cfd3cb 40% 72%,#c4b998 72% 100%);box-shadow:var(--px-o)}
 .portrait img{position:absolute;width:104px;height:104px;left:-20px;top:-14px}
 .hd{grid-area:hd;align-self:center}
-.pos{display:flex;align-items:center;gap:12px;font-size:19px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+/* Odd line heights here (27, and 31 or 29 for the heading) against the 23 px name tag and the 88 px portrait: the space
+   left over when each is centred is even, so the name tag stays on whole pixels. */
+.pos{display:flex;align-items:center;gap:12px;font-size:19px;line-height:27px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
 .dialog .nametag{position:static;box-shadow:none;padding:6px 8px 5px}
-#sh{font-size:28px}
+#sh{font-size:28px;line-height:31px}
 /* The ▼ sits in the bottom-right corner of the text, which keeps clear of it. */
-.say{grid-area:say;position:relative;margin-top:8px;padding-right:34px}#sx,.typed{margin:0;font-size:21px;line-height:1.28}
+.say{grid-area:say;position:relative;margin-top:8px;padding-right:34px}#sx,.typed{margin:0;font-size:21px;line-height:27px}
 .typed{position:absolute;inset:0 34px 0 0}.typed code:empty{display:none}
 #sx.ghost,#sx.ghost *{color:transparent;background:none}
 .more{position:absolute;right:-8px;bottom:-4px;width:40px;height:32px;min-height:0;padding:0;background:none;box-shadow:none;margin:0}
@@ -195,15 +204,15 @@ button svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges;f
 .more:disabled{opacity:1}.dialog.ready .more:disabled::before{opacity:.15;animation:none}
 /* The terminal: always docked, a title bar with Copy, then one row per command line. */
 .cmd{flex:1 0 auto;margin:4px;background:var(--term);color:var(--term-ink);box-shadow:var(--px-o);display:flex;flex-direction:column}
-.cbar{display:flex;align-items:center;justify-content:space-between;padding:0 2px 0 12px;background:#26302d;font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:#93aaa2}
-.cbar button{min-height:24px;margin:4px 8px 8px;padding:0 12px;font-size:18px}
-.cmd pre{margin:0;padding:8px 14px 10px;flex:1;font:21px/1.1 var(--f-txt);display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 1ch;align-content:start;align-items:baseline;white-space:pre-wrap;overflow-wrap:anywhere}
+.cbar{display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 12px;background:#26302d;font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:#93aaa2}
+.cbar button{min-height:24px;margin:6px 8px;padding:0 12px;font-size:18px}
+.cmd pre{margin:0;padding:8px 14px 10px;flex:1;font:21px/23px var(--f-txt);display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 1ch;align-content:start;align-items:baseline;white-space:pre-wrap;overflow-wrap:anywhere}
 .cmd .pr{color:#8fd1a7;user-select:none;white-space:nowrap}
 .cmd .tk{display:inline-block;max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap}
 .cmd .cmt{color:#93aaa2;margin-left:1ch}
 .cmd .nil{color:#93aaa2}
 .cmd.none .cbar button{visibility:hidden}
-@media(max-width:600px){.dialog{padding:16px 14px}#sh{font-size:25px}#sx,.typed{font-size:21px}.cmd pre{font-size:19px}}
+@media(max-width:600px){.dialog{padding:16px 14px}#sh{font-size:25px;line-height:29px}#sx,.typed{font-size:21px}.cmd pre{font-size:19px}}
 
 /* ---- Controls: back, Autoplay, Next (the main action), the steps; at the far end the step's
    clock and Replay step, which reruns the step's packets. No button changes size or position. ---- */
@@ -212,7 +221,7 @@ button svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges;f
 #auto .i-pause,#auto.on .i-play{display:none}#auto.on .i-pause{display:inline}
 /* Autoplay latches down while it runs, in place, with a pause icon; its label stays, so its width does too. */
 #auto.on{--b:#d6ccb1}
-.dots{display:flex;gap:2px;flex-wrap:wrap;margin-left:14px}.dots button{min-height:36px;min-width:36px;padding:0;font-size:20px}
+.dots{display:flex;gap:2px;flex-wrap:wrap;margin-left:14px}.dots button{min-height:36px;min-width:36px;padding:0}
 /* Steps already behind you are filled in, like a progress track. */
 .dots button.past{--b:#d6ccb1;--bh:#e2d9c1;--bs:#b9ae92;color:var(--soft)}
 .rerun{margin-left:auto;display:flex;align-items:center;gap:10px}
@@ -224,24 +233,28 @@ button svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges;f
 /* ---- Connection table, event list ---- */
 .cap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:30px clamp(20px,2.5vw,34px);align-items:start}
 @media(max-width:1100px){.cap{grid-template-columns:minmax(0,1fr)}}
-table{border-collapse:separate;border-spacing:0;width:100%;font-size:20px;line-height:1.2}
-th{text-align:left;font-size:18px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);background:var(--card2);border-bottom:4px solid var(--ink);padding:6px 8px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:20px;line-height:24px}
+th{text-align:left;font-size:18px;line-height:22px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);background:var(--card2);border-bottom:4px solid var(--ink);padding:6px 8px}
 td{border-bottom:2px solid var(--line2);padding:7px 8px;vertical-align:top}
 tbody tr:nth-child(even) td{background:rgba(42,38,51,.035)}
 td code{background:none;padding:0;white-space:nowrap}
 .sq{display:inline-block;width:12px;height:12px;background:var(--k);box-shadow:0 0 0 2px var(--ink);vertical-align:0;margin:0 8px 0 2px}
 .num{text-align:right}
 #led td:nth-child(2){white-space:nowrap}
-.wnum{display:inline-grid;place-items:center;width:24px;height:24px;background:var(--kt);color:var(--slot);font-size:18px;line-height:1}
+.wnum{display:inline-block;width:24px;height:24px;padding:3px 9px;background:var(--kt);color:var(--slot);font-size:18px;line-height:1}
 .empty{color:var(--mute)}#ev tr{animation:in .45s steps(3)}@keyframes in{from{background:var(--gold-hi)}}
-.ty{font-size:19px;line-height:1;padding:2px 6px;background:color-mix(in srgb,var(--k) 16%,transparent);color:var(--kt);box-shadow:inset 0 0 0 2px var(--k)}
-@media(max-width:600px){table{font-size:19px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:2px solid var(--line2)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;background:none!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack td.empty{padding-inline-start:0}td code{white-space:normal}}
+.ty{display:inline-block;font-size:19px;line-height:1;padding:2px 6px;background:color-mix(in srgb,var(--k) 16%,transparent);color:var(--kt);box-shadow:inset 0 0 0 2px var(--k)}
+@media(max-width:600px){table{font-size:19px;line-height:23px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:2px solid var(--line2)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;background:none!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack td.empty{padding-inline-start:0}td code{white-space:normal}}
 
 /* ---- Compendium ---- */
-.comp h2{font:clamp(12px,1.6vw,16px)/1.5 var(--f-pix);margin:4px 0 16px}
-.comp h3{font-size:22px;letter-spacing:.04em;text-transform:uppercase;margin:26px 0 8px;color:var(--ink)}
+.comp h2{font:round(down,clamp(12px,1.6vw,16px),2px)/1.5 var(--f-pix);margin:4px 0 16px}
+.comp h3{font-size:22px;line-height:24px;letter-spacing:.04em;text-transform:uppercase;margin:26px 0 8px;color:var(--ink)}
 .cmp td:first-child{white-space:nowrap}
-.rule{max-width:80ch;margin:18px 0 0}
+.rule{max-width:80ch;margin:0}
+.gloss{display:grid;grid-template-columns:max-content minmax(0,1fr);margin:0;max-width:110ch}
+.gloss dt,.gloss dd{margin:0;padding:5px 0;border-bottom:2px solid var(--line2)}
+.gloss dt{padding-right:18px}.gloss dt::before{content:'';display:inline-block;width:8px;height:8px;background:var(--teal);box-shadow:0 0 0 2px var(--ink);margin:0 12px 0 2px;vertical-align:.12em}
+@media(max-width:600px){.gloss{grid-template-columns:minmax(0,1fr)}.gloss dt{border:0;padding-bottom:0}.cmp td:first-child{white-space:normal}}
 .refs{list-style:none;margin:0;padding:0}
 .refs li{padding-left:22px;position:relative;margin:4px 0}
 .refs li::before{content:'';position:absolute;left:2px;top:.45em;width:8px;height:8px;background:var(--teal);box-shadow:0 0 0 2px var(--ink)}

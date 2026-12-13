@@ -26,7 +26,7 @@
 
 <section class="win px" id="game" aria-label="Simulation">
 <div class="wbar">
-<button class="qbtn" id="qbtn" aria-expanded="false" aria-controls="qlog"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h2v2H1zM5 3h10v2H5zM1 7h2v2H1zM5 7h10v2H5zM1 11h2v2H1zM5 11h10v2H5z"/></svg><span>Quests</span></button>
+<button class="qbtn" id="qbtn" aria-expanded="false" aria-controls="qlog"><svg viewBox="1 3 14 10" width="14" height="10" aria-hidden="true"><path d="M1 3h2v2H1zM5 3h10v2H5zM1 7h2v2H1zM5 7h10v2H5zM1 11h2v2H1zM5 11h10v2H5z"/></svg><span>Quests</span></button>
 <div class="qt"><h2 id="stitle"></h2><p id="skey"></p></div>
 </div>
 <div class="figw">
@@ -46,12 +46,12 @@
 <div class="say" id="say"><p id="sx"></p><p id="sxt" class="typed" aria-hidden="true"></p></div>
 <button class="more" id="more" aria-label="Next step"></button>
 </div>
-<div class="cmd" id="cmd"><div class="cbar"><span>Terminal</span><button id="cp">Copy</button></div><pre id="cmdt"></pre></div>
+<div class="cmd" id="cmd"><div class="cbar"><span>Terminal</span><button id="cp"><span>Copy</span></button></div><pre id="cmdt"></pre></div>
 </div>
 <div class="sim">
-<button id="prev" aria-label="Previous step" title="Previous step (Left arrow)" aria-keyshortcuts="ArrowLeft"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h2v10H2zM12 3h2v10h-2zM10 4h2v8h-2zM8 5h2v6H8zM6 6h2v4H6zM5 7h1v2H5z"/></svg></button><button id="auto" aria-pressed="false" title="Step through the quest on its own"><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h2v12H3zM5 3h2v10H5zM7 4h2v8H7zM9 5h2v6H9zM11 6h2v4h-2zM13 7h1v2h-1z"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><span>Autoplay</span></button><button id="next" class="pri" aria-label="Next step" title="Next step (Right arrow)" aria-keyshortcuts="ArrowRight"><span>Next</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3h2v10h-2zM2 3h2v10H2zM4 4h2v8H4zM6 5h2v6H6zM8 6h2v4H8zM10 7h1v2h-1z"/></svg></button>
+<button id="prev" aria-label="Previous step" title="Previous step (Left arrow)" aria-keyshortcuts="ArrowLeft"><svg viewBox="2 3 12 10" width="12" height="10" aria-hidden="true"><path d="M2 3h2v10H2zM12 3h2v10h-2zM10 4h2v8h-2zM8 5h2v6H8zM6 6h2v4H6zM5 7h1v2H5z"/></svg></button><button id="auto" aria-pressed="false" title="Step through the quest on its own"><svg class="i-play" viewBox="3 2 11 12" width="11" height="12" aria-hidden="true"><path d="M3 2h2v12H3zM5 3h2v10H5zM7 4h2v8H7zM9 5h2v6H9zM11 6h2v4h-2zM13 7h1v2h-1z"/></svg><svg class="i-pause" viewBox="3 2 11 12" width="11" height="12" aria-hidden="true"><path d="M3 2h4v12H3zM10 2h4v12h-4z"/></svg><span>Autoplay</span></button><button id="next" class="pri" aria-label="Next step" title="Next step (Right arrow)" aria-keyshortcuts="ArrowRight"><span>Next</span><svg viewBox="2 3 12 10" width="12" height="10" aria-hidden="true"><path d="M12 3h2v10h-2zM2 3h2v10H2zM4 4h2v8H4zM6 5h2v6H6zM8 6h2v4H8zM10 7h1v2h-1z"/></svg></button>
 <div class="dots" id="dots"></div>
-<div class="rerun"><span class="mode"><i></i>Sim <span class="clock" id="clock">0.000 s</span></span><button id="rep" aria-label="Replay this step's packets" title="Run this step's packets again"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3h5v2H5zM3 5h2v2H3zM2 7h2v4H2zM3 11h2v2H3zM5 13h6v2H5zM11 11h2v2h-2zM12 7h2v4h-2zM9 1h2v6H9zM11 2h2v4h-2zM13 3h1v2h-1z"/></svg><span>Replay step</span></button></div>
+<div class="rerun"><span class="mode"><i></i>Sim <span class="clock" id="clock">0.000 s</span></span><button id="rep" aria-label="Replay this step's packets" title="Run this step's packets again"><svg viewBox="2 1 12 14" width="12" height="14" aria-hidden="true"><path d="M5 3h5v2H5zM3 5h2v2H3zM2 7h2v4H2zM3 11h2v2H3zM5 13h6v2H5zM11 11h2v2h-2zM12 7h2v4h-2zM9 1h2v6H9zM11 2h2v4h-2zM13 3h1v2h-1z"/></svg><span>Replay step</span></button></div>
 </div>
 </section>
 
@@ -62,8 +62,24 @@
 
 <section class="pane px comp" id="compendium"><span class="nametag">Compendium</span>
 <h2>Every technique side by side</h2>
-<div class="scroll"><table class="stack cmp" id="cmpt"><thead><tr><th>Technique</th><th>Who listens first</th><th>Carrier opened by</th><th>Final connection made by</th><th>Source the receiver sees</th></tr></thead><tbody id="cmpb"></tbody></table></div>
-<p class="rule"><b>Rule of thumb.</b> Forward modes listen on your side and dial from the pivot; reverse modes do the opposite. Once a carrier is up, channels open either way. Only TCP streams ride these tunnels, never raw SYN, ICMP or UDP.</p>
+<div class="scroll"><table class="stack cmp" id="cmpt"><thead><tr><th>Technique</th><th>Entry point</th><th>Tunnel opened by</th><th>Last connection made by</th><th>Receiver sees</th></tr></thead><tbody id="cmpb"></tbody></table></div>
+<h3>Rule of thumb</h3>
+<p class="rule">With -L, -D, portfwd and socks_proxy, you connect to a port on Kali, and jump01 makes the last connection. With -R and portfwd -R, the port is on jump01, and Kali makes the last connection. A tunnel carries traffic both ways once it is up, whichever side opened it. Only normal TCP connections go through these tunnels. Ping, UDP and SYN scans can't use them.</p>
+<h3>Words to know</h3>
+<dl class="gloss">
+<dt>Pivot</dt><dd>A machine you control that can reach a network you can't. jump01 has a network card on each network, which makes it a good pivot.</dd>
+<dt>Loopback</dt><dd>The address 127.0.0.1, also called localhost. It always means "this machine".</dd>
+<dt>Listen, connect</dt><dd>A server listens on a port and waits. A client connects to that port from a random port of its own.</dd>
+<dt>SYN, SYN-ACK, RST</dt><dd>The first packets of a TCP connection. The client sends SYN to ask. The server answers SYN-ACK to accept, or RST to refuse.</dd>
+<dt>Tunnel</dt><dd>One connection, SSH or a Meterpreter session, that carries other connections inside it.</dd>
+<dt>Channel</dt><dd>One lane inside a tunnel. Each forwarded connection gets its own channel.</dd>
+<dt>SOCKS proxy</dt><dd>A program that connects for you. The client tells it which host and port it wants.</dd>
+<dt>proxychains</dt><dd>Starts a program and sends each connection it opens to a SOCKS proxy. It does this with LD_PRELOAD.</dd>
+<dt>Reverse payload</dt><dd>A program that connects back to you once it runs on the target. LHOST and LPORT are the address and port it connects to.</dd>
+<dt>Handler</dt><dd>The Metasploit program, <code>exploit/multi/handler</code>, that waits for a payload to connect.</dd>
+<dt>Meterpreter, TLV</dt><dd>Metasploit's agent on a machine you control. msfconsole talks to it over one connection, the session, in messages called TLVs (type, length, value).</dd>
+<dt>Raw packets</dt><dd>Packets a program builds itself, as nmap <code>-sS</code> and ping do. proxychains only catches normal connections, so it can't send these through a proxy.</dd>
+</dl>
 <h3>References</h3>
 <ul class="refs">
 <li><a href="https://man.openbsd.org/ssh">ssh(1)</a> and <a href="https://man.openbsd.org/sshd_config">sshd_config(5)</a>: -L, -D, -R and GatewayPorts</li>

@@ -65,7 +65,7 @@ const HUB_OFF={tun:0,loc:-24,new:24,data:0};   // same for links between chips o
 const ARC=[[HOST.A.lane.R,CARD.y],[(HOST.A.lane.R+HOST.W.lane.L)/2,10],[HOST.W.lane.L,CARD.y]];
 const qb=t=>[0,1].map(d=>(1-t)**2*ARC[0][d]+2*t*(1-t)*ARC[1][d]+t*t*ARC[2][d]);
 const ARCP={xA:[.06,.14,.22,.3,.38].map(qb),xW:[.94,.86,.78,.7,.62].map(qb)};
-const KN={tun:'Tunnel',loc:'Your host',new:'Pivot side'};
+const KN={tun:'Tunnel',loc:'On Kali',new:'Pivot side'};
 const KINDS=['tun','loc','new','data'];
 
 /* ---- Scene state ---- */
@@ -148,19 +148,86 @@ function validate(){
     for(let s=Math.min(ca.s,cb.s)+1;s<Math.max(ca.s,cb.s);s++)if(used[ca.h+s])err(`${at}: the link ${a} → ${b} would cross chip ${used[ca.h+s]}`)})});
  }}
 
-/* ---- Pixel tags: size a label's backing rect to its text, once the pixel fonts are in ---- */
-function fitTag(g,pad=7){const t=g.querySelector('text'),r=g.querySelector('rect'),w=Math.ceil(t.getComputedTextLength())+pad*2,
- x=+t.getAttribute('x'),a=t.getAttribute('text-anchor')||'start';
- r.setAttribute('x',Math.round(a==='middle'?x-w/2:a==='end'?x+pad-w:x-pad));r.setAttribute('width',w)}
+/* ---- Tags and badges: the box is fitted to the text's ink, once the pixel fonts are in ----
+   The space is the same on every side, measured to the ink's edges and, down the box, to the capitals,
+   so a descender hangs into the bottom space. Each glyph has its own side bearings, and Press Start 2P's
+   capitals stop above the baseline, so a fixed padding can't centre the ink. Outline metrics come from a
+   1000 px canvas: at the real size canvas rounds them to whole pixels. */
+const CTX=document.createElement('canvas').getContext('2d');
+// One glyph drawn on a canvas at its real size and scale, from a pen on a whole device pixel. The browser hints HTML
+// text, so a letter's side bearings can be off from the outline by most of a pixel; these pixels match what the page
+// paints at scales 1 and 2. l, r: the ink's left and right edges from the pen; top, bot: its top and bottom above the baseline.
+const RC=document.createElement('canvas'),RX=RC.getContext('2d',{willReadFrequently:true}),GLYPH=new Map();
+function glyphInk(font,fs,ch){const d=devicePixelRatio||1,key=`${font}|${ch}|${d}`;if(GLYPH.has(key))return GLYPH.get(key);
+ const o=4*Math.ceil(fs/4)+4;RC.width=Math.ceil(4*o*d);RC.height=Math.ceil(3*o*d);RX.setTransform(d,0,0,d,0,0);RX.font=font;RX.fillText(ch,o,2*o);
+ const D=RX.getImageData(0,0,RC.width,RC.height).data,W=RC.width,col=new Float64Array(W),row=new Float64Array(RC.height);
+ for(let j=0;j<D.length/4;j++){const a=D[4*j+3]/255;if(a){const x=j%W,y=(j-x)/W;if(a>col[x])col[x]=a;if(a>row[y])row[y]=a}}
+ const lo=v=>v.findIndex(a=>a>0),hi=v=>{let i=v.length-1;while(i>0&&!v[i])i--;return i};
+ // an edge pixel only partly covered counts for its coverage
+ const x0=lo(col),x1=hi(col),y0=lo(row),y1=hi(row);
+ const g={l:(x0+1-col[x0])/d-o,r:(x1+col[x1])/d-o,top:2*o-(y0+1-row[y0])/d,bot:2*o-(y1+row[y1])/d};GLYPH.set(key,g);return g}
+// A label's ink. l, r: its left and right edges from the text's start; w: the text's advance; top, bot: the capitals'
+// top and bottom above the baseline, from the outline. SVG text is drawn with geometricPrecision, unhinted, so its
+// outline metrics hold sideways too. HTML text is measured sideways from its first and last letters as painted,
+// with the advances taken from layout.
+function inkOf(el){const cs=getComputedStyle(el),fs=parseFloat(cs.fontSize),f=fs/1000;let s=el.textContent;
+ if(cs.textTransform==='uppercase')s=s.toUpperCase();
+ CTX.font=`1000px ${cs.fontFamily}`;CTX.letterSpacing=cs.letterSpacing==='normal'?'0px':parseFloat(cs.letterSpacing)/f+'px';
+ const m=CTX.measureText(s),H=CTX.measureText('H'),top=H.actualBoundingBoxAscent*f,bot=-H.actualBoundingBoxDescent*f;
+ if(el instanceof SVGElement)return{l:-m.actualBoundingBoxLeft*f,r:m.actualBoundingBoxRight*f,w:m.width*f,top,bot};
+ const font=`${cs.fontSize} ${cs.fontFamily}`,a=glyphInk(font,fs,s[0]),z=glyphInk(font,fs,s.at(-1)),n=el.firstChild,rg=document.createRange();
+ rg.selectNodeContents(el);let w=rg.getBoundingClientRect().width,last;
+ if(w){rg.setStart(n,n.length-1);rg.setEnd(n,n.length);last=rg.getBoundingClientRect().width}
+ else{w=m.width*f;CTX.letterSpacing='0px';last=CTX.measureText(s.at(-1)).width*f+(parseFloat(cs.letterSpacing)||0)}   // not shown: unhinted advances
+ return{l:a.l,r:w-(last-z.r),w,top,bot}}
+// HTML text starts on a whole device pixel, so the space beside it is set in whole device pixels: pl and pr add up to
+// about 2p less the two side bearings, and differ by the bearings' difference, rounded. What is left is under half a pixel.
+const onDev=v=>{const q=devicePixelRatio||1;return Math.round(v*q)/q};
+function sides(k,p){const q=devicePixelRatio||1,lb=k.l*q,rb=(k.w-k.r)*q,d=Math.round(rb-lb),t=2*p*q-lb-rb;let s=Math.round(t);if((s-d)%2)s+=s>t?-1:1;return[(s+d)/2/q,(s-d)/2/q]}
+// A button's label: margins cancel the first and last letters' side bearings, so the padding is the space to the ink.
+// Beside an icon only the outer side meets the padding: it is set to the device pixel, and the side next to the icon
+// takes the rest, so the button keeps a whole width.
+function trimSides(sp){const k=inkOf(sp),lb=k.l,rb=k.w-k.r;let l,r;
+ if(sp.parentNode.children.length<2)[l,r]=sides(k,0);
+ else if(sp.previousElementSibling){r=-onDev(rb);l=Math.round(-lb+r)-r}else{l=-onDev(lb);r=Math.round(-rb+l)-l}
+ sp.style.margin=`0 ${r}px 0 ${l}px`}
+// A badge inside a table cell starts wherever the columns put it: move it onto the pixel grid, or its text would snap.
+function snapX(el){el.style.marginLeft='0';const x=el.getBoundingClientRect().left;el.style.marginLeft=onDev(x)-x+'px'}
+// Every fitted HTML label, again: at start, and on resize, which is also when the page is zoomed and the scale changes.
+// Name tags get 8 px of space round the ink on a panel's outline, 6 px inline beside the Operator's portrait.
+function fitInk(){document.querySelectorAll('.nametag').forEach(el=>padInk(el,{p:el.closest('.dialog')?6:8}));
+ document.querySelectorAll('button span').forEach(trimSides);document.querySelectorAll('#ev .ty').forEach(el=>{padInk(el,{p:6});snapX(el)});
+ document.querySelectorAll('#led .wnum').forEach(el=>{padInk(el,{w:24,h:24});snapX(el)})}
+function label(b,t){b.firstElementChild.textContent=t;trimSides(b.firstElementChild)}
+// An SVG tag: a <g> holding a <rect> and a <text>. o.x and o.y place the box (o.a: start, middle or end of
+// it at o.x; its top at o.y). o.p is the space on every side; o.w and o.h fix the box instead and centre
+// the ink in it. o.lead keeps a strip at the left for a colour bar.
+// The baseline goes on a whole unit: the browser snaps text to the pixel grid, and the box must not
+// move with it, or the space above and below the capitals comes out uneven.
+function fitTag(g,o){const t=g.querySelector('text'),r=g.querySelector('rect'),k=inkOf(t),iw=k.r-k.l,ih=k.top-k.bot,lead=o.lead||0;
+ const w=o.w||Math.round(iw+2*o.p)+lead,h=o.h||Math.round(ih+2*o.p),x=o.a==='middle'?Math.round(o.x-w/2):o.a==='end'?o.x-w:o.x;
+ r.setAttribute('x',x);r.setAttribute('y',o.y);r.setAttribute('width',w);r.setAttribute('height',h);
+ t.setAttribute('text-anchor','start');t.setAttribute('x',x+lead+(w-lead-iw)/2-k.l);t.setAttribute('y',o.y+Math.round((h+ih)/2+k.bot));
+ return{x,w,h}}
+// An HTML badge on one line, with a set line-height: padding that leaves o.p on every side of the ink, or
+// centres the ink in a box of o.w by o.h. A probe of no height reads where the line puts the baseline;
+// the box gets a whole height and the baseline a whole offset in it, as in fitTag.
+function padInk(el,o){el.style.padding='0';const k=inkOf(el),lh=parseFloat(getComputedStyle(el).lineHeight),iw=k.r-k.l,ih=k.top-k.bot;
+ const q=document.createElement('i');q.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline';
+ el.append(q);const base=q.getBoundingClientRect().top-el.getBoundingClientRect().top-(parseFloat(getComputedStyle(el).borderTopWidth)||0);q.remove();
+ // The browser paints text with its baseline rounded to a whole pixel, so the baseline is rounded here.
+ const px=o.w?(o.w-iw)/2:o.p,H=o.h||Math.round(ih+2*o.p),bl=Math.round((H+ih)/2+k.bot),pt=bl-base;
+ // In a box of fixed width only the left padding moves the text.
+ const[pl,pr]=o.w?[onDev((o.w-k.r-k.l)/2),0]:sides(k,px);el.style.padding=`${pt}px ${pr}px ${H-lh-pt}px ${pl}px`}
 
 /* ---- Static world: zones, host cards, cables (the physical links), ports ---- */
 function drawLab(){
  let h='',l='';
  const Z=ZONE;
  $('zones').innerHTML=`<rect class="zone z1" x="${Z.l}" y="${Z.y}" width="${Z.mid-3-Z.l}" height="${Z.h}"/><rect class="zone z2" x="${Z.mid+3}" y="${Z.y}" width="${Z.r-Z.mid-3}" height="${Z.h}"/>`+
-  [[Z.l+21,'Reachable from you','start'],[Z.r-21,'Internal 10.40.8.0/22','end']].map(([x,t,a])=>
-  `<g class="zp"><rect y="48" height="22"/><text x="${x}" y="63" text-anchor="${a}">${t.toUpperCase()}</text></g>`).join('');
- $('zones').querySelectorAll('.zp').forEach(g=>fitTag(g,8));
+  [['start','Reachable from you'],['end','Internal 10.40.8.0/22']].map(([a,t])=>`<g class="zp" data-a="${a}"><rect/><text>${t.toUpperCase()}</text></g>`).join('');
+ // Each zone's name sits 8 units inside the frame's inner edge, down and across alike (the frame is 4 wide, centred on its edge).
+ $('zones').querySelectorAll('.zp').forEach(g=>{const a=g.dataset.a;fitTag(g,{p:6,x:a==='start'?Z.l+10:Z.r-10,y:Z.y+10,a})});
  for(const[k,H]of Object.entries(HOST)){const{x,w}=H,y=CARD.y,tx=x+94;
   // The art is centred in the icon box: the header's inside (below the card's outline, above its
   // divider), left of the text.
@@ -176,8 +243,8 @@ function drawLab(){
  $('hosts').innerHTML=h;$('links').innerHTML=l;
  // "No route": a run of red pixels along the arc
  let r='';const N=56;for(let j=0;j<=N;j++){const[x,y]=qb(j/N);r+=`<rect x="${Math.round(x-2)}" y="${Math.round(y-2)}" width="4" height="4"/>`}
- $('blk').innerHTML=r+`<g class="nr"><rect y="27" height="20"/><text x="${ARC[1][0]}" y="41" text-anchor="middle">NO ROUTE</text></g>`;
- fitTag($('blk').querySelector('.nr'),7);
+ $('blk').innerHTML=r+`<g class="nr"><rect/><text>NO ROUTE</text></g>`;
+ fitTag($('blk').querySelector('.nr'),{p:5,x:ARC[1][0],y:27,a:'middle'});
 }
 // Device sprites follow the traffic: receive, transmit, idle, or disconnected when the scene greys the host out.
 function devStates(sc,ds){for(const k of Object.keys(HOST))setSpr($('spr'+k),`${DEV[k]}/${sc.dimW&&k==='W'?'disconnected':ds[k]}`)}
@@ -191,10 +258,12 @@ function drawChips(sc,st,step){
   // A highlighted chip gets the blinking menu cursor in place of its status pixel.
   s+=on?`<path class="cur" d="M${x+7} ${cy-5}h2v10h-2zM${x+9} ${cy-4}h2v8h-2zM${x+11} ${cy-3}h2v6h-2zM${x+13} ${cy-1}h2v2h-2z"/>`:`<rect class="pd" x="${x+8}" y="${cy-3}" width="6" height="6"/>`;
   if(c.sk){s+=`<text class="cn" x="${tx}" y="${cy-4}">${esc(c.t)}</text>`;
-   s+=c.l?`<g class="tag"><rect x="${tx}" y="${cy+1}" width="40" height="14"/><text x="${tx+3}" y="${cy+12}">LISTEN</text></g><text class="ct" x="${tx+46}" y="${cy+13}">${esc(c.sk)}</text>`:`<text class="ct" x="${tx}" y="${cy+13}">${esc(c.sk)}</text>`}
+   s+=c.l?`<g class="tag" data-x="${tx}" data-y="${cy+2}"><rect/><text>LISTEN</text></g><text class="ct" y="${cy+13}">${esc(c.sk)}</text>`:`<text class="ct" x="${tx}" y="${cy+13}">${esc(c.sk)}</text>`}
   else s+=`<text class="cn" x="${tx}" y="${cy+5}">${esc(c.t)}</text>`;
   if(c.n)s+=`<text class="cnote" x="${x+4}" y="${cy+CH/2+16}">${esc(c.n)}</text>`;
   return s+'</g>'}).join('');
+ // A LISTEN tag is fitted to its text once it is in the page, and the socket follows it.
+ $('chips').querySelectorAll('.tag').forEach(g=>{const f=fitTag(g,{p:3,x:+g.dataset.x,y:+g.dataset.y});g.nextElementSibling.setAttribute('x',f.x+f.w+6)});
 }
 function drawWires(sc,st){
  let h='',e='';const live=new Set();
@@ -206,12 +275,14 @@ function drawWires(sc,st){
   if(k==='tun'){const xs=pts.filter(p=>p[1]===CY).map(p=>p[0]);
    // The tunnel is labelled above each cable it rides.
    LINKS.forEach(([na,nb],li)=>{if(!xs.includes(NIC[na].x)||!xs.includes(NIC[nb].x))return;live.add(li);
-    h+=`<g class="tunl"><rect y="${CY-42}" height="18"/><text x="${(NIC[na].x+NIC[nb].x)/2}" y="${CY-29}" text-anchor="middle">${esc(sc.tl)}</text></g>`});
+    h+=`<g class="tunl" data-x="${(NIC[na].x+NIC[nb].x)/2}"><rect/><text>${esc(sc.tl)}</text></g>`});
    h+=`<polyline class="tb" points="${P}"/><polyline class="tf" points="${P}"/>`}
   else h+=`<polyline class="wire" points="${P}"/>`;
   for(const p of[pts[0],pts[pts.length-1]])e+=`<rect class="k-${k}" x="${Math.round(p[0]-4)}" y="${Math.round(p[1]-4)}" width="8" height="8"/>`;
-  h+=`<g class="wn"><rect x="${m[0]-8}" y="${m[1]-8}" width="16" height="16"/><text x="${m[0]}" y="${m[1]+5}" text-anchor="middle">${j+1}</text></g></g>`});
- $('wires').innerHTML=h;$('ends').innerHTML=e;$('wires').querySelectorAll('.tunl').forEach(g=>fitTag(g,6));
+  h+=`<g class="wn" data-x="${m[0]}" data-y="${Math.round(m[1])-8}"><rect/><text>${j+1}</text></g></g>`});
+ $('wires').innerHTML=h;$('ends').innerHTML=e;
+ $('wires').querySelectorAll('.tunl').forEach(g=>fitTag(g,{p:4,x:+g.dataset.x,y:CY-42,a:'middle'}));
+ $('wires').querySelectorAll('.wn').forEach(g=>fitTag(g,{x:+g.dataset.x,y:+g.dataset.y,a:'middle',w:17,h:17}));
  document.querySelectorAll('#hosts .cab').forEach(el=>el.classList.toggle('live',live.has(+el.dataset.link)));
 }
 
@@ -237,11 +308,12 @@ function play(fl){
   const tr=document.createElementNS(NS,'polyline');tr.setAttribute('points',pts.join(' '));tr.setAttribute('class','tr k-'+f.k);
   tr.style.strokeDasharray=L;tr.style.strokeDashoffset=L;tr.style.opacity=0;trl.appendChild(tr);
   const up=f.par||(RM&&idx%2),ly=up?-41:17,pk=document.createElementNS(NS,'g'),c=PKC[f.k];pk.setAttribute('class','pk k-'+f.k);
-  pk.innerHTML=`<g class="lbl"><rect y="${ly}" height="19"/><rect class="kb" y="${ly}" width="4" height="19"/><text x="2" y="${ly+14}" text-anchor="middle"></text></g>`+
+  pk.innerHTML=`<g class="lbl"><rect/><rect class="kb" width="4"/><text></text></g>`+
    `<image data-spr="packets/${c}" href="${src('packets/'+c,0)}" x="-21" y="-21" width="42" height="42"/>`;
   const tx=pk.querySelector('text');tx.textContent=f.t;pk.style.opacity=0;g.appendChild(pk);
-  const w=Math.ceil(tx.getComputedTextLength()||f.t.length*7)+16,[bg,kb]=pk.querySelectorAll('.lbl rect');
-  bg.setAttribute('x',-Math.round(w/2));bg.setAttribute('width',w);kb.setAttribute('x',-Math.round(w/2));
+  // The label's text is centred in the space after its colour bar.
+  const lb=fitTag(pk.querySelector('.lbl'),{p:4,x:0,y:ly,a:'middle',lead:4}),kb=pk.querySelector('.kb');
+  kb.setAttribute('x',lb.x);kb.setAttribute('y',ly);kb.setAttribute('height',lb.h);
   const rmP=n===1?.5:.25+.5*idx/n;
   return{pts,seg,L,dur,st:start,f,tr,pk,marks,ev:false,ar:false,rmP,cx:0,cy:0,dh:f.x?null:hostOf(sc,nodes[nodes.length-1]),
    from:dev(sc,st,nodes[0]),to:f.x?'dropped':dev(sc,st,nodes[nodes.length-1]),ty:ty(f,sc)}});
@@ -250,7 +322,7 @@ function play(fl){
  const ease=p=>p<.5?2*p*p:1-((-2*p+2)**2)/2;
  const addEv=o=>{if(!evn)ev.innerHTML='';evn++;const r=document.createElement('tr');
   r.innerHTML=`<td data-l="${EH[0]}"><span class="sq k-${o.f.k}"></span></td><td class="num" data-l="${EH[1]}">${(o.st/1000).toFixed(3)}</td><td data-l="${EH[2]}"></td><td data-l="${EH[3]}"></td><td data-l="${EH[4]}"><span class="ty k-${o.f.k}"></span></td>`;
-  r.cells[2].textContent=o.from;r.cells[3].textContent=o.to;r.querySelector('.ty').textContent=o.ty;ev.appendChild(r)};
+  r.cells[2].textContent=o.from;r.cells[3].textContent=o.to;const b=r.querySelector('.ty');b.textContent=o.ty;ev.appendChild(r);padInk(b,{p:6});snapX(b)};
  const arrive=o=>{const[ex,ey]=o.pts[o.pts.length-1].map(Math.round);
   if(o.f.x){const x=document.createElementNS(NS,'g');x.setAttribute('class','xx');x.setAttribute('transform',`translate(${ex},${ey})`);
    let r='';for(let k=0;k<5;k++){r+=`<rect x="${-10+k*4}" y="${-10+k*4}" width="4" height="4"/>`;if(k!==2)r+=`<rect x="${-10+k*4}" y="${6-k*4}" width="4" height="4"/>`}
@@ -303,7 +375,8 @@ function fitDialog(){const sc=SC[si],cur=sc&&sc.steps[i];if(!cur)return;
  $('pos').textContent=`Step ${i+1} of ${sc.steps.length}`;D.style.minHeight=L.style.minHeight='0';let hl=0;
  const hgt=e=>Math.ceil(e.getBoundingClientRect().height);for(const st of sc.steps){fill(st);hl=Math.max(hl,hgt(L))}
  L.style.minHeight=hl+'px';let hd=0;for(const st of sc.steps){fill(st);hd=Math.max(hd,hgt(D))}
- fill(cur);D.style.minHeight=hd+'px'}
+ // An even height: the map is centred in the same row, and an odd leftover would put it half a pixel off the grid.
+ fill(cur);D.style.minHeight=hd+hd%2+'px'}
 function more(){const b=$('more');b.disabled=!typing&&i===SC[si].steps.length-1;b.setAttribute('aria-label',typing?'Show the whole text':'Next step')}
 
 /* ---- Commands: every line starts with the prompt of the shell it is typed into ---- */
@@ -325,12 +398,13 @@ function render(){
  $('stitle').innerHTML=nw(sc.title);$('skey').textContent=sc.key;
  drawChips(sc,st,step);drawWires(sc,st);$('blk').style.display=st.blk?'':'none';$('devW').classList.toggle('dim',!!sc.dimW);
  $('pos').textContent=`Step ${i+1} of ${n}`;$('sh').textContent=step.h;say(step.x);
- showCmd(step.cmd);$('cp').textContent='Copy';portrait(sc,st,step);
+ showCmd(step.cmd);label($('cp'),'Copy');portrait(sc,st,step);
  $('prev').disabled=i===0;$('next').disabled=i===n-1;
- $('dots').innerHTML=sc.steps.map((_,k)=>`<button class="${k===i?'on':k<i?'past':''}" data-k="${k}" aria-label="Step ${k+1}"${k===i?' aria-current="step"':''}>${k+1}</button>`).join('');
+ $('dots').innerHTML=sc.steps.map((_,k)=>`<button class="${k===i?'on':k<i?'past':''}" data-k="${k}" aria-label="Step ${k+1}"${k===i?' aria-current="step"':''}><span>${k+1}</span></button>`).join('');$('dots').querySelectorAll('span').forEach(trimSides);
  questLog();
  const led=[...st.led.values()],LH=heads('ledt');
  $('led').innerHTML=led.length?led.map(([,k,a,b,nt],j)=>`<tr><td data-l="${LH[0]}"><span class="wnum k-${k}">${j+1}</span></td><td data-l="${LH[1]}"><span class="sq k-${k}"></span>${KN[k]}</td><td data-l="${LH[2]}"><code>${esc(a)}</code></td><td data-l="${LH[3]}"><code>${esc(b)}</code></td><td data-l="${LH[4]}">${esc(nt)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No connections yet</td></tr>';
+ $('led').querySelectorAll('.wnum').forEach(el=>{padInk(el,{w:24,h:24});snapX(el)});
  play(step.f);
 }
 function go(s){si=s;i=0;auto=false;sync();try{history.replaceState(null,'','#'+SC[s].id)}catch(e){}fitDialog();render()}
@@ -359,6 +433,7 @@ function menu(open){if(DOCK.matches)open=false;if(open)placeMenu();
 validate();preload();if(!RM)setInterval(tick,TICK);
 function start(){
  drawLab();
+ fitInk();
  // The quest log: one chapter per scene group, in scene order.
  const rows=[];SC.forEach((s,k)=>{let r=rows[rows.length-1];if(!r||r.g!==s.g)rows.push(r={g:s.g,b:[]});
   r.b.push(`<li><a href="#${esc(s.id)}" data-s="${k}"><span class="qn">${esc(s.tab)}</span><span class="qp"></span></a></li>`)});
@@ -376,12 +451,12 @@ function start(){
  $('say').addEventListener('click',()=>{if(typing)typing()});
  $('rep').onclick=()=>{const sc=SC[si];portrait(sc,stateAt(sc,i),sc.steps[i]);play(sc.steps[i].f)};
  $('auto').onclick=()=>{auto=!auto;sync();if(auto){if(i===SC[si].steps.length-1)i=0;render()}else clearTimeout(timer)};
- $('cp').onclick=()=>{if(!SC[si].steps[i].cmd)return;navigator.clipboard.writeText(cmdLines(SC[si].steps[i].cmd).map(l=>l.c).join('\n')).then(()=>{$('cp').textContent='Copied'},()=>{$('cp').textContent='Select & copy'})};
+ $('cp').onclick=()=>{if(!SC[si].steps[i].cmd)return;navigator.clipboard.writeText(cmdLines(SC[si].steps[i].cmd).map(l=>l.c).join('\n')).then(()=>label($('cp'),'Copied'),()=>label($('cp'),'Select & copy'))};
  addEventListener('keydown',e=>{if(e.key==='Escape'&&isOpen()){menu(false);$('qbtn').focus();return}
   if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.closest('input,textarea'))return;
   if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
  const hashIdx=()=>SC.findIndex(s=>'#'+s.id===location.hash),fromHash=()=>Math.max(0,hashIdx());
- let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{fitDialog();if(isOpen())placeMenu()},150)});
+ let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{fitDialog();if(isOpen())placeMenu();fitInk()},150)});
  // Only a quest's own hash switches quests; any other hash leaves the current one alone.
  addEventListener('hashchange',()=>{const k=hashIdx();if(k>=0&&k!==si)go(k)});
  if(SC.length)go(fromHash());else console.error('[scene check] no scenes loaded');
