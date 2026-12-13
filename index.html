@@ -18,8 +18,6 @@
 
 <header class="top"><div class="wrap topw">
 <div class="logo"><h1>Pivot Quest</h1><p class="sub">Where each connection really starts</p></div>
-<nav class="jump" aria-label="Sections"><a href="#conns">Connections</a><a href="#compendium">Compendium</a></nav>
-<p class="note">Study lab. Authorized testing only.</p>
 </div></header>
 
 <main class="wrap layout" id="layout">
@@ -53,9 +51,8 @@
 <div class="cmd" id="cmd"><div class="cbar"><span>Terminal</span><button id="cp">Copy</button></div><pre id="cmdt"></pre></div>
 </div>
 <div class="sim">
-<button id="prev" aria-label="Previous step"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h2v10H2zM12 3h2v10h-2zM10 4h2v8h-2zM8 5h2v6H8zM6 6h2v4H6zM5 7h1v2H5z"/></svg></button><button id="auto" aria-label="Play all steps"><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h2v12H3zM5 3h2v10H5zM7 4h2v8H7zM9 5h2v6H9zM11 6h2v4h-2zM13 7h1v2h-1z"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><span>Play</span></button><button id="next" class="pri" aria-label="Next step"><span>Next</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3h2v10h-2zM2 3h2v10H2zM4 4h2v8H4zM6 5h2v6H6zM8 6h2v4H8zM10 7h1v2h-1z"/></svg></button>
+<button id="prev" aria-label="Previous step" title="Previous step (Left arrow)" aria-keyshortcuts="ArrowLeft"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h2v10H2zM12 3h2v10h-2zM10 4h2v8h-2zM8 5h2v6H8zM6 6h2v4H6zM5 7h1v2H5z"/></svg></button><button id="auto" aria-label="Play all steps"><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h2v12H3zM5 3h2v10H5zM7 4h2v8H7zM9 5h2v6H9zM11 6h2v4h-2zM13 7h1v2h-1z"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><span>Play</span></button><button id="next" class="pri" aria-label="Next step" title="Next step (Right arrow)" aria-keyshortcuts="ArrowRight"><span>Next</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3h2v10h-2zM2 3h2v10H2zM4 4h2v8H4zM6 5h2v6H6zM8 6h2v4H8zM10 7h1v2h-1z"/></svg></button>
 <div class="dots" id="dots"></div>
-<span class="keys" aria-hidden="true"><kbd><svg viewBox="0 0 16 16"><path d="M3 7h2v2H3zM5 5h2v6H5zM7 3h2v10H7zM9 1h2v14H9z"/></svg></kbd><kbd><svg viewBox="0 0 16 16"><path d="M11 7h2v2h-2zM9 5h2v6H9zM7 3h2v10H7zM5 1h2v14H5z"/></svg></kbd>step</span>
 <button id="rep" class="rep" aria-label="Replay this step"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h2v8H2zM2 11h11v2H2zM11 7h2v6h-2zM2 5h7v2H2zM9 2h1v8H9zM10 3h1v6h-1zM11 4h1v4h-1zM12 5h1v2h-1z"/></svg><span class="bl">Replay</span></button>
 </div>
 </section>

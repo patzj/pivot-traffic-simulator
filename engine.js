@@ -17,6 +17,11 @@ const SPR='assets/sprites/',TICK=140;
 const NF=a=>/\/face_/.test(a)?1:4;
 const src=(a,f)=>`${SPR}${a}/${String(f).padStart(2,'0')}.png`;
 const DEV={A:'kali-laptop',P:'linux-pivot',W:'windows-pc'},PKC={tun:'teal',loc:'blue',new:'red',data:'purple'};
+// The centre of each device's art inside its 320 px frame: the middle of the box around its opaque pixels,
+// taken over every frame of every animation, so the art stays put when the animation changes. Each frame has
+// different empty space around its art, so centring the frame would not centre the art. Measured once,
+// because a canvas can't read pixels under file://. Measure again if the sprites change.
+const ART={A:[160,190],P:[160,170],W:[159.5,212.5]};
 let FR=0;
 function paint(el,f){const a=el.dataset.spr,u=src(a,f);if(el._u===u)return;el._u=u;
  if(el.tagName==='IMG')el.src=u;else el.setAttribute('href',u)}
@@ -146,8 +151,11 @@ function drawLab(){
   `<g class="zp"><rect y="48" height="22"/><text x="${x}" y="63" text-anchor="${a}">${t.toUpperCase()}</text></g>`).join('');
  $('zones').querySelectorAll('.zp').forEach(g=>fitTag(g,8));
  for(const[k,H]of Object.entries(HOST)){const{x,w}=H,y=CARD.y,tx=x+94;
+  // The art is centred in the icon box: the header's inside (below the card's outline, above its
+  // divider), left of the text.
+  const IS=86,sc=IS/320,ix=Math.round(x+(2+tx-x)/2-ART[k][0]*sc),iy=Math.round(y+(CARD.hd+1)/2-ART[k][1]*sc);
   h+=`<g class="dev" id="dev${k}"><rect class="card" x="${x}" y="${y}" width="${w}" height="${CARD.h}"/><rect class="hd" x="${x+2}" y="${y+2}" width="${w-4}" height="${CARD.hd-2}"/><rect class="hdl" x="${x}" y="${y+CARD.hd-1}" width="${w}" height="4"/>`+
-   `<image id="spr${k}" data-spr="${DEV[k]}/idle" href="${src(DEV[k]+'/idle',0)}" x="${x+6}" y="${y+4}" width="86" height="86"/>`+
+   `<image id="spr${k}" data-spr="${DEV[k]}/idle" href="${src(DEV[k]+'/idle',0)}" x="${ix}" y="${iy}" width="${IS}" height="${IS}"/>`+
    `<text class="hn" x="${tx}" y="${y+32}">${H.name}</text>`+H.lines.map((t,j)=>`<text class="ip" x="${tx}" y="${y+52+j*16}">${t}</text>`).join('')+'</g>'}
  // Cables are the physical links, drawn quiet; the connections on top of them carry the colour.
  LINKS.forEach(([a,b],li)=>{const xa=NIC[a].x,xb=NIC[b].x;
@@ -327,9 +335,10 @@ function questLog(){seen[si]=Math.max(seen[si]||0,i+1);
   a.querySelector('.qp').textContent=`${on?i+1:v}/${n}`;a.title=v===n?'Cleared':''})}
 const DOCK=matchMedia('(min-width:1760px)');
 const isOpen=()=>$('layout').classList.contains('open');
-// The menu hangs just under the Quests button.
-function placeMenu(){const L=$('layout'),r=$('qbtn').getBoundingClientRect(),o=L.getBoundingClientRect();
- L.style.setProperty('--qt',Math.round(r.bottom-o.top+14)+'px');L.style.setProperty('--ql',Math.round(Math.max(12,r.left-o.left))+'px')}
+// The menu hangs under the Quests button, low enough that its name tag (which rises 19 px above the
+// outline) clears the title bar's bottom divider.
+function placeMenu(){const L=$('layout'),r=$('qbtn').getBoundingClientRect(),o=L.getBoundingClientRect(),bar=$('qbtn').closest('.wbar').getBoundingClientRect();
+ L.style.setProperty('--qt',Math.round(bar.bottom-o.top+24)+'px');L.style.setProperty('--ql',Math.round(Math.max(12,r.left-o.left))+'px')}
 function menu(open){if(DOCK.matches)open=false;if(open)placeMenu();
  $('layout').classList.toggle('open',open);$('qbtn').setAttribute('aria-expanded',open);
  if(open)($('tabs').querySelector('[aria-current]')||$('tabs').querySelector('a')).focus()}
@@ -349,8 +358,6 @@ function start(){
  $('qbtn').onclick=()=>menu(!isOpen());
  document.addEventListener('click',e=>{if(isOpen()&&!e.target.closest('#qlog,#qbtn'))menu(false)});
  DOCK.addEventListener('change',()=>menu(false));
- // Section links scroll without touching the hash, which belongs to the quest.
- document.querySelectorAll('.jump a').forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:RM?'auto':'smooth'})});
  $('dots').addEventListener('click',e=>{const b=e.target.closest('button');if(b){i=+b.dataset.k;render()}});
  $('prev').onclick=()=>{if(i>0){i--;render()}};$('next').onclick=()=>{if(i<SC[si].steps.length-1){i++;render()}};
  $('more').onclick=()=>{if(typing)typing();else $('next').click()};

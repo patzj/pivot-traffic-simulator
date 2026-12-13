@@ -19,13 +19,13 @@ The internal network is 10.40.8.0/22, which the attacker cannot route to. The re
 There is no framework and no build step. The files load as classic `defer` scripts, not ES modules, so opening `index.html` straight from disk (`file://`) still works.
 
 - `index.html`: the markup and the `<script>` tags. The order of the scene tags is the order of the quests. The markup covers:
-  - a slim header: the logo, links to the tables and the compendium, and the study-lab note. Quests are never chosen from the header.
+  - a slim header: the logo and subtitle. Quests are never chosen from the header.
   - the quest log (`#qlog`, filled into `#tabs`): one chapter per scene group (`g`), in scene order. Each quest is a link to its hash, with the furthest step seen in this visit; a quest seen to its last step shows a tick. From 1760 px the log is a sticky sidebar left of the game window. Below that it is a menu that opens under the Quests button in the title bar and closes on a pick, Esc or a click outside.
   - the game window, which keeps the map, the narration, the command and the controls in view together:
     - the title bar: the Quests button (menu mode only), the quest title and key, and the sim clock
     - the world map: the SVG floor pattern and its empty layers. It never grows past its design height (480 px); the floor tiles run past the viewBox, so a letterboxed map still shows floor around it.
     - the operator's dialog box: the portrait beside the Operator name tag, the step label and the heading, then the text, then the terminal. The terminal is always there and fills the rest of the panel, with a title bar holding Copy; a step without a command says so.
-    - the control bar: previous, Play, Next (the primary button), the step buttons (steps behind you are filled in), the arrow-key hint, and Replay at the far end
+    - the control bar: previous, Play, Next (the primary button), the step buttons (steps behind you are filled in), and Replay at the far end. The arrow keys step too; Previous and Next say so in their tooltips.
   - From 1200 px the operator panel sits to the right of the map, with the control bar across both. The map takes its full 1000 px first; below 1440 px the panel gets at least 430 px. Below 1200 px the panel sits under the map. The target is a 1920×1080 laptop: the whole game window shows without scrolling at 1920×960, 1536×730 and 1440×800.
   - the connection and event tables
   - the compendium
@@ -81,7 +81,7 @@ Anchors are usually just chip ids, such as `['a1','a2','p1','w1']`. The router i
   - Any element with `data-spr="<component>/<anim>"` shows that animation, and one ticker (`TICK`, 140 ms) advances them all.
   - `data-still` pins frame 00, and `data-once` plays an animation once and holds its last frame. `setSpr()` changes an element's animation.
   - With reduced motion the ticker never starts, so every sprite rests on frame 00.
-- **Geometry.** `HOST`, `NIC`, `SY`, `CY`, `CARD` and `ARC` describe the lab in a 1000×480 viewBox. The chip slots in `SY` are 44 units apart, so a link between two processes on one host has room to show. `drawLab()` draws the cards, device sprites, cables and ports from these constants.
+- **Geometry.** `HOST`, `NIC`, `SY`, `CY`, `CARD` and `ARC` describe the lab in a 1000×480 viewBox. `ART` holds each device sprite's art centre inside its 320 px frame, measured from the opaque pixels of every frame, so `drawLab()` can centre the art in its icon box; measure it again if the sprites change. The chip slots in `SY` are 44 units apart, so a link between two processes on one host has room to show. `drawLab()` draws the cards, device sprites, cables and ports from these constants.
 - **Cables and connections.** A cable is the physical link: a thin muted line, with a small hollow port at each NIC. It stays quiet so the connections drawn over it stand out. Each connection is a coloured line with a square where it docks on each process; the tunnel is the bold teal band.
 - **`route()` and `expand()`.**
   - Paths to another host leave a chip from its side, run along a lane inside the card to the cable, and go out through the port.
@@ -115,7 +115,7 @@ Anchors are usually just chip ids, such as `['a1','a2','p1','w1']`. The router i
 - Keep text short. Each explanation is two or three sentences, and the validator enforces the limits.
 - Every claim needs a primary source: man pages, RFCs, and the tools' own docs.
 - The References section lists only the core sources, one short line each. Add one only for a new tool.
-- Keep the "authorized testing only" note.
+- Keep the "authorized testing only" note: the closing line of the compendium.
 
 ## Roadmap
 
