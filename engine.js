@@ -131,6 +131,8 @@ function validate(){
   if(seen.has(sc.id))err(`duplicate scene id "${sc.id}"`);seen.add(sc.id);
   for(const f of['id','g','tab','title','key','tl','app','chips','steps','cmp'])if(!(f in sc))err(`${sc.id}: missing field "${f}"`);
   if(plain(sc.key||'').length>140)err(`${sc.id}: key is over 140 characters; keep it to one short line`);
+  // The quest log's font is monospaced, so a label's width is its length. 15 characters leave 22 px before the tick in the sidebar.
+  if((sc.tab||'').length>15)err(`${sc.id}: tab "${sc.tab}" is over 15 characters; it would crowd its tick in the quest log`);
   for(const[q,c]of Object.entries(sc.chips||{})){if(!HOST[c.h])err(`${sc.id}: chip ${q} has unknown host "${c.h}"`);if(!(c.s>=0&&c.s<SY.length))err(`${sc.id}: chip ${q} has bad slot ${c.s}`);if(!c.t)err(`${sc.id}: chip ${q} has no process name`)}
   (sc.steps||[]).forEach((t,n)=>{
    const st=stateAt(sc,n),at=`${sc.id} step ${n+1}`;
@@ -197,9 +199,12 @@ function trimSides(sp){const k=inkOf(sp),lb=k.l,rb=k.w-k.r;let l,r;
 function snapX(el){el.style.marginLeft='0';const x=el.getBoundingClientRect().left;el.style.marginLeft=onDev(x)-x+'px'}
 // Every fitted HTML label, again: at start, and on resize, which is also when the page is zoomed and the scale changes.
 // Name tags get 8 px of space round the ink on a panel's outline, 6 px inline beside the Operator's portrait.
-function fitInk(){document.querySelectorAll('.nametag').forEach(el=>padInk(el,{p:el.closest('.dialog')?6:8}));
- document.querySelectorAll('button span').forEach(trimSides);document.querySelectorAll('#ev .ty').forEach(el=>{padInk(el,{p:6});snapX(el)});
- document.querySelectorAll('#led .wnum').forEach(el=>{padInk(el,{w:24,h:24});snapX(el)})}
+// Only what is rendered can be measured: a hidden element (the quest menu while closed, the Quests button
+// beside the sidebar) is skipped, and fitted when it shows: menu() fits the menu, a resize fits the rest.
+const shown=el=>el.getClientRects().length>0,fitTags=r=>r.querySelectorAll('.nametag').forEach(el=>{if(shown(el))padInk(el,{p:el.closest('.dialog')?6:8})});
+function fitInk(){fitTags(document);
+ document.querySelectorAll('button span').forEach(el=>{if(shown(el))trimSides(el)});document.querySelectorAll('#ev .ty').forEach(el=>{if(shown(el)){padInk(el,{p:6});snapX(el)}});
+ document.querySelectorAll('#led .wnum').forEach(el=>{if(shown(el)){padInk(el,{w:24,h:24});snapX(el)}})}
 function label(b,t){b.firstElementChild.textContent=t;trimSides(b.firstElementChild)}
 // An SVG tag: a <g> holding a <rect> and a <text>. o.x and o.y place the box (o.a: start, middle or end of
 // it at o.x; its top at o.y). o.p is the space on every side; o.w and o.h fix the box instead and centre
@@ -454,6 +459,7 @@ function placeMenu(){const L=$('layout'),r=$('qbtn').getBoundingClientRect(),o=L
  L.style.setProperty('--qt',Math.round(bar.bottom-o.top+24)+'px');L.style.setProperty('--ql',Math.round(Math.max(12,r.left-o.left))+'px')}
 function menu(open){if(DOCK.matches)open=false;if(open)placeMenu();
  $('layout').classList.toggle('open',open);$('qbtn').setAttribute('aria-expanded',open);
+ if(open)fitTags($('qlog'));
  if(open)($('tabs').querySelector('[aria-current]')||$('tabs').querySelector('a')).focus()}
 
 /* ---- Wire up ---- */

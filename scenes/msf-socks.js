@@ -1,5 +1,5 @@
 (window.PIVOT_SCENES ||= []).push(
-{id:'msf-socks',app:'RDP',g:'Meterpreter',tab:'autoroute + SOCKS',tl:'Meterpreter',title:'SOCKS through Meterpreter: autoroute + socks_proxy',
+{id:'msf-socks',app:'RDP',g:'Meterpreter',tab:'socks_proxy',tl:'Meterpreter',title:'SOCKS through Meterpreter: autoroute + socks_proxy',
 key:'Reach any host in the internal network through Meterpreter. jump01 connects out to you, and the SOCKS proxy runs inside Metasploit.',
 cmp:['autoroute + socks_proxy','kali, msfconsole :9050','jump01 → kali :5555','Meterpreter on jump01, to each SOCKS target','10.40.10.5 (jump01)'],
 chips:{

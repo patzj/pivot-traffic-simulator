@@ -47,7 +47,7 @@ Each scene has these fields:
 
 - `id`: the URL hash. Don't reuse an element id, or the quest link would scroll to it.
 - `g`: the quest log chapter
-- `tab`, `title`, `key`: display text. A `title` reads "what it is: the commands", and the engine marks each command after the colon (split on " + ") as code. `key` is at most 140 characters.
+- `tab`, `title`, `key`: display text. `tab` is at most 15 characters, so the sidebar fits it beside its tick. A `title` reads "what it is: the commands", and the engine marks each command after the colon (split on " + ") as code. `key` is at most 140 characters.
 - `tl`: the tunnel label: the protocol only, such as `SSH` or `Meterpreter`. It must keep 8 units clear of both cards in the 120-unit gap, and `drawWires()` reports one that doesn't.
 - `app`: the event-list Type for `data` flights
 - `cmp`: the scene's row in the comparison table, one string per column
@@ -96,7 +96,7 @@ Anchors are usually just chip ids, such as `['a1','a2','p1','w1']`. The router i
   - a flight, `hl`, `rl` or wire uses a chip before it is added;
   - two chips share a slot;
   - a same-host link would cross another chip;
-  - a `key` is over 140 characters, or an `x` is over 240;
+  - a `key` is over 140 characters, a `tab` over 15, or an `x` over 240;
   - a command line doesn't start with one of the prompts.
 - **Rendering.**
   - `stateAt()` builds a step's state by replaying the steps before it.
@@ -111,7 +111,7 @@ Anchors are usually just chip ids, such as `['a1','a2','p1','w1']`. The router i
   - VT323: everything you read, including body text, headings, buttons, the quest log, tables, code and every SVG label. Its digits stay clear, which matters for IPs and ports. It has one weight, so `<b>` is drawn as a gold marker stroke.
   - Press Start 2P: only the logo, the panel name tags and the compendium heading, never below 12 px and never in the SVG.
   - SVG labels are measured, so `start()` waits for the fonts, for 2.5 s at most.
-- **Tags.** `inkOf()` measures a label's ink. The capitals' top and bottom come from the font outline on a canvas, at 1000 px for precision. SVG text is drawn with `geometricPrecision`, unhinted, so the outline gives its side edges too. HTML text is hinted: each glyph's advance is rounded and its ink can sit most of a pixel from the outline, so `glyphInk()` draws the first and last letters on a canvas at their real size and scale, which matches the page's pixels at scales 1 and 2, and the advances come from layout. `fitTag()` sizes an SVG tag's rect around its text, with the baseline on a whole unit. `padInk()` sets an HTML badge's padding; a probe of no height reads where its line puts the baseline. Both give the box a whole height. Press Start 2P's capitals stop 0.125 em above the baseline, so `text-box` trimming can't centre them; that is why the name tags use `padInk()`. `fitInk()` refits every HTML label at start and on resize, which also catches a zoom.
+- **Tags.** `inkOf()` measures a label's ink. The capitals' top and bottom come from the font outline on a canvas, at 1000 px for precision. SVG text is drawn with `geometricPrecision`, unhinted, so the outline gives its side edges too. HTML text is hinted: each glyph's advance is rounded and its ink can sit most of a pixel from the outline, so `glyphInk()` draws the first and last letters on a canvas at their real size and scale, which matches the page's pixels at scales 1 and 2, and the advances come from layout. `fitTag()` sizes an SVG tag's rect around its text, with the baseline on a whole unit. `padInk()` sets an HTML badge's padding; a probe of no height reads where its line puts the baseline. Both give the box a whole height. Press Start 2P's capitals stop 0.125 em above the baseline, so `text-box` trimming can't centre them; that is why the name tags use `padInk()`. `fitInk()` refits every HTML label at start and on resize, which also catches a zoom. A hidden label can't be measured, so it is skipped: opening the quest menu fits its name tag, and a resize fits the Quests button when it appears.
 
 ## Content rules
 
