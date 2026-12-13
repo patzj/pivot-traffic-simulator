@@ -2,7 +2,7 @@
 
 An interactive, step-through animation that shows how traffic moves through tunnels and port forwards when pivoting: SSH `-L`, `-D` (SOCKS) and `-R`, plus Meterpreter autoroute with `socks_proxy`, `portfwd` and `portfwd -R`. It is dressed as a pixel-art RPG, "Pivot Quest". A hooded operator narrates each step from a dialog box. Envelope packets travel between three sprite hosts on a tiled world map. Alongside, an event log and a live table of TCP connections show who listens, who dials, and what each receiver sees.
 
-It is a static site, hosted on GitHub Pages, with no build step.
+It is a static site with no build step. GitHub Pages publishes only the `docs/` folder, so this file, the README, `tests/` and `.github/` stay off the site.
 
 ## Example lab
 
@@ -16,7 +16,7 @@ The internal network is 10.40.8.0/22, which the attacker cannot route to. The re
 
 ## Code layout
 
-There is no framework and no build step. The files load as classic `defer` scripts, not ES modules, so opening `index.html` straight from disk (`file://`) still works.
+There is no framework and no build step. The files load as classic `defer` scripts, not ES modules, so opening `docs/index.html` straight from disk (`file://`) still works. The paths below are inside `docs/`, except `tests/`.
 
 - `index.html`: the markup and the `<script>` tags. The order of the scene tags is the order of the quests. The markup covers:
   - a slim header: the logo and subtitle. Quests are never chosen from the header.
@@ -36,7 +36,9 @@ There is no framework and no build step. The files load as classic `defer` scrip
   - Text has the same space on opposite sides of every tag, badge and button, measured to the ink: the top of the capitals, the baseline, and the outer edges of the first and last letters. Descenders don't count. Don't set this space by eye in CSS padding: SVG tags get it from `fitTag()`, HTML badges and name tags from `padInk()`, and a button's label sits in a `<span>` trimmed to its capitals with `text-box`, with `trimSides()` cancelling its side bearings. Each icon's viewBox is cropped to its drawn pixels; the pause icon is the same size as play.
   - Everything sits on whole pixels. The browser paints text from a whole pixel, with its baseline rounded, so a box at a fraction of a pixel splits the space around its text unevenly. Every line height is a whole number of px, never a ratio; `fitDialog()` keeps the dialog's height even; and the scaled map's height is rounded up. When two boxes are centred against each other, keep the difference in their heights even: the step buttons are 36 px with 21 px digits for that reason. A badge in a table cell is moved onto the grid by `snapX()`.
 - `engine.js`: the sprite ticker, the geometry, the world drawing, the router, the validator, the animation and the dialog box.
-- `assets/sprites/<component>/<anim>/NN.png`: the sprite frames, at 320 px. Each animation has four frames; the character's `face_right` pose has one.
+- `assets/sprites/<component>/<anim>/NN.webp`: the sprite frames, at 320 px, as lossless WebP. Each animation has four frames; the character's `face_right` pose has one. Convert a new frame with `cwebp -z 9 -exact`, which keeps every pixel. `assets/favicon.png` is the teal packet as a PNG, because not every browser takes a WebP favicon.
+- `assets/fonts/fonts.css`: VT323 and Press Start 2P, inlined as `data:` URIs, because browsers refuse font files opened from `file://`. Each is the Latin subset Google Fonts serves, byte for byte; the comment at its top gives each source URL and hash. The OFL licences sit beside it.
+- `tests/smoke.mjs`: plays every step of every quest to the end in headless Chromium, over HTTP and from `file://`. It fails on any console error or warning, uncaught error, failed or 4xx request, request to another site, or font that didn't load. `.github/workflows/check.yml` runs it on every pull request and on pushes to `main`.
 - `scenes/<id>.js`: one scene per file. Each file registers itself with `(window.PIVOT_SCENES ||= []).push({...})`.
 
 To add a scene, add `scenes/<id>.js` and a `<script>` tag before `engine.js`.
@@ -113,6 +115,17 @@ Anchors are usually just chip ids, such as `['a1','a2','p1','w1']`. The router i
   - SVG labels are measured, so `start()` waits for the fonts, for 2.5 s at most.
 - **Tags.** `inkOf()` measures a label's ink. The capitals' top and bottom come from the font outline on a canvas, at 1000 px for precision. SVG text is drawn with `geometricPrecision`, unhinted, so the outline gives its side edges too. HTML text is hinted: each glyph's advance is rounded and its ink can sit most of a pixel from the outline, so `glyphInk()` draws the first and last letters on a canvas at their real size and scale, which matches the page's pixels at scales 1 and 2, and the advances come from layout. `fitTag()` sizes an SVG tag's rect around its text, with the baseline on a whole unit. `padInk()` sets an HTML badge's padding; a probe of no height reads where its line puts the baseline. Both give the box a whole height. Press Start 2P's capitals stop 0.125 em above the baseline, so `text-box` trimming can't centre them; that is why the name tags use `padInk()`. `fitInk()` refits every HTML label at start and on resize, which also catches a zoom. A hidden label can't be measured, so it is skipped: opening the quest menu fits its name tag, and a resize fits the Quests button when it appears.
 
+## Security and speed
+
+The page loads nothing from other sites. A Content Security Policy in `index.html` holds it to that: scripts, styles and images come only from the site itself, and fonts only from `data:` URIs.
+
+- Don't write inline `<script>`, event-handler attributes such as `onclick=`, or `style="..."` in markup, including markup that `engine.js` builds. Put the style in `styles.css`. Setting `el.style` from a script is allowed.
+- Don't load anything from another site. If a change really needs one, widen the policy for that one source in the same change.
+- GitHub Pages can't send headers, so the policy is a `<meta>` tag. A `<meta>` policy can't set `frame-ancestors`, and adding it only logs an error.
+- Only `docs/` is published. Keep anything that isn't part of the page, such as tooling and notes, outside it.
+- The repo and the site are public, so never commit a secret. `.gitignore` covers env files, keys and local settings.
+- The test's dependencies are pinned in `tests/package-lock.json`, and npm never runs install scripts there (`tests/.npmrc`). The workflow's actions are pinned to commit SHAs and only read the repo. Dependabot proposes updates monthly, a week after each release.
+
 ## Content rules
 
 - Every explanation tells what happens in plain words: which program listens, which program connects to it, and whose address the receiver sees. The map and the tables already show every address and port, so name them only when they are the point of the step.
@@ -153,9 +166,9 @@ Anchors are usually just chip ids, such as `['a1','a2','p1','w1']`. The router i
 
 Check every change before you call it done:
 
-1. Open `index.html` in a headless browser. Playwright is the tool for this; install it with `npx playwright install chromium` if it's missing.
-2. Serve the repo over HTTP (for example with `python3 -m http.server`), so that a missing sprite shows up as a 404. Then, for every scene id, open `index.html#<id>`, click through to the last step, and screenshot it mid-animation at 1280 px and at 390 px wide.
-3. Look at the screenshots. Labels must not overlap the device cards, the panels and tables must not overflow, and the terminal and the control bar must stay put through every step of a quest. At 1920×960 the whole game window must be on screen at load; at 1440×800 and 1536×730 it must fit the screen.
+1. Run the smoke test: in `tests/`, `npm ci`, `npx playwright install chromium`, then `npm test`. It covers step 4 for every step of every quest. For the other checks, open `docs/index.html` in a headless browser with the same Playwright.
+2. Serve `docs/` over HTTP (for example with `python3 -m http.server -d docs`), so that a missing sprite shows up as a 404. Then, for every scene id, open `index.html#<id>`, click through to the last step, and screenshot it mid-animation at 1280 px and at 390 px wide.
+3. To compare screenshots pixel for pixel, use a viewport tall enough for the page, without `fullPage`: a full-page screenshot fires a resize, the resize handler refits the labels, and the event log's columns can then settle 1 px differently from run to run. Look at the screenshots. Labels must not overlap the device cards, the panels and tables must not overflow, and the terminal and the control bar must stay put through every step of a quest. At 1920×960 the whole game window must be on screen at load; at 1440×800 and 1536×730 it must fit the screen.
 4. Fail on any console error, uncaught page error, or failed or 4xx request. The scene validator reports through `console.error`, so stepping through every step also checks the scene data.
 5. Check that these still work:
    - hash routing and arrow-key stepping

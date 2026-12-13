@@ -1,0 +1,20 @@
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Claude Code's personal settings (a shared .claude/settings.json can still be committed)
+.claude/settings.local.json
+
+# Leftovers from the Playwright checks in CLAUDE.md
+node_modules/
+test-results/
+playwright-report/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

@@ -11,21 +11,35 @@ The example lab uses documentation and private address ranges. Use these techniq
 
 ## Run locally
 
-Open `index.html` in a browser. There is no build step, and it works straight from disk (`file://`) because the scripts are classic, deferred scripts rather than ES modules.
+Open `docs/index.html` in a browser. There is no build step, and it works straight from disk (`file://`) because the scripts are classic, deferred scripts rather than ES modules.
 
-The code is split into:
+The site is in `docs/`, the only folder GitHub Pages publishes:
 
-- `index.html`: the markup
-- `styles.css`: the styles. The page uses a light, muted pixel-art theme only.
-- `engine.js`: drawing, routing, sprite animation and the dialog box
-- `scenes/`: one file per technique
-- `assets/sprites/`: the sprite frames
+- `docs/index.html`: the markup
+- `docs/styles.css`: the styles. The page uses a light, muted pixel-art theme only.
+- `docs/engine.js`: drawing, routing, sprite animation and the dialog box
+- `docs/scenes/`: one file per technique
+- `docs/assets/sprites/`: the sprite frames, as lossless WebP
+- `docs/assets/fonts/fonts.css`: the two pixel fonts, inlined so the page loads nothing from other sites
+
+Outside it, `tests/` holds a smoke test that plays every quest in headless Chromium.
+
+## Test
+
+```sh
+cd tests
+npm ci
+npx playwright install chromium
+npm test
+```
+
+GitHub Actions runs the same test on every pull request.
 
 ## Deploy
 
 1. In the repo, open Settings → Pages.
 2. Under Source, choose "Deploy from a branch".
-3. Set the branch to `main` and the folder to `/ (root)`, then save.
+3. Set the branch to `main` and the folder to `/docs`, then save.
 
 The site is published at `https://<user>.github.io/<repo>/`.
 
