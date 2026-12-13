@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Pivot Quest: pivoting traffic, step by step</title>
+<meta name="claude:search" content="A pixel-art, RPG-style step-through animation of SSH local, dynamic (SOCKS) and remote port forwards and Meterpreter autoroute, SOCKS proxy and portfwd. A hooded operator narrates each step from a dialog box, while sprite laptops, servers and desktops on a tiled world map pass envelope packets along pixel cables. A quest log lists the techniques; an event log and a live TCP connection table update alongside. A pentesting study aid in a light, muted retro palette.">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+<script src="scenes/ssh-local.js" defer></script>
+<script src="scenes/ssh-dynamic.js" defer></script>
+<script src="scenes/ssh-remote.js" defer></script>
+<script src="scenes/msf-socks.js" defer></script>
+<script src="scenes/msf-portfwd.js" defer></script>
+<script src="scenes/msf-reverse.js" defer></script>
+<script src="engine.js" defer></script>
+</head><body>
+
+<header class="top"><div class="wrap topw">
+<div class="logo"><h1>Pivot Quest</h1><p class="sub">Follow each packet through a pivot</p></div>
+</div></header>
+
+<main class="wrap layout" id="layout">
+
+<nav class="qlog px" id="qlog" aria-label="Quests"><span class="nametag">Quest log</span><div id="tabs"></div></nav>
+
+<section class="win px" id="game" aria-label="Simulation">
+<div class="wbar">
+<button class="qbtn" id="qbtn" aria-expanded="false" aria-controls="qlog"><svg viewBox="1 3 14 10" width="14" height="10" aria-hidden="true"><path d="M1 3h2v2H1zM5 3h10v2H5zM1 7h2v2H1zM5 7h10v2H5zM1 11h2v2H1zM5 11h10v2H5z"/></svg><span>Quests</span></button>
+<div class="qt"><h2 id="stitle"></h2><p id="skey"></p></div>
+</div>
+<div class="figw">
+<svg id="fig" viewBox="0 0 1000 480" role="img" aria-label="Simulated network: the attacker kali, the pivot jump01 and the internal target ws01, joined by cables, with animated packets">
+<defs>
+<pattern id="gs" width="40" height="40" patternUnits="userSpaceOnUse"><rect class="t1" width="40" height="40"/><rect class="t2" width="20" height="20"/><rect class="t2" x="20" y="20" width="20" height="20"/></pattern>
+</defs>
+<rect class="floor" x="-1000" y="-1000" width="3000" height="2480" fill="url(#gs)"/>
+<g id="zones"></g>
+<g id="blk"></g>
+<g id="hosts"></g><g id="wires"></g><g id="trails"></g><g id="links"></g><g id="chips"></g><g id="ends"></g><g id="pk"></g>
+</svg></div>
+<div class="dialog" id="dlg">
+<div class="lead" id="lead">
+<div class="portrait" aria-hidden="true"><img id="por" data-spr="main-character/face_right" src="assets/sprites/main-character/face_right/00.webp" alt="" width="320" height="320"></div>
+<div class="hd"><p class="pos"><span class="nametag">Operator</span><span id="pos"></span></p><h2 id="sh"></h2></div>
+<div class="say" id="say"><p id="sx"></p><p id="sxt" class="typed" aria-hidden="true"></p></div>
+<button class="more" id="more" aria-label="Next step"></button>
+</div>
+<div class="cmd" id="cmd"><div class="cbar"><span>Terminal</span><button id="cp"><span>Copy</span></button></div><pre id="cmdt"></pre></div>
+</div>
+<div class="sim">
+<button id="prev" aria-label="Previous step" title="Previous step (Left arrow)" aria-keyshortcuts="ArrowLeft"><svg viewBox="2 3 12 10" width="12" height="10" aria-hidden="true"><path d="M2 3h2v10H2zM12 3h2v10h-2zM10 4h2v8h-2zM8 5h2v6H8zM6 6h2v4H6zM5 7h1v2H5z"/></svg></button><button id="auto" aria-pressed="false" title="Step through the quest on its own"><svg class="i-play" viewBox="3 2 11 12" width="11" height="12" aria-hidden="true"><path d="M3 2h2v12H3zM5 3h2v10H5zM7 4h2v8H7zM9 5h2v6H9zM11 6h2v4h-2zM13 7h1v2h-1z"/></svg><svg class="i-pause" viewBox="3 2 11 12" width="11" height="12" aria-hidden="true"><path d="M3 2h4v12H3zM10 2h4v12h-4z"/></svg><span>Autoplay</span></button><button id="next" class="pri" aria-label="Next step" title="Next step (Right arrow)" aria-keyshortcuts="ArrowRight"><span>Next</span><svg viewBox="2 3 12 10" width="12" height="10" aria-hidden="true"><path d="M12 3h2v10h-2zM2 3h2v10H2zM4 4h2v8H4zM6 5h2v6H6zM8 6h2v4H8zM10 7h1v2h-1z"/></svg></button>
+<div class="dots" id="dots"></div>
+<div class="rerun"><span class="mode"><i></i>Sim <span class="clock" id="clock">0.000 s</span></span><button id="rep" aria-label="Replay this step's packets" title="Run this step's packets again"><svg viewBox="2 1 12 14" width="12" height="14" aria-hidden="true"><path d="M5 3h5v2H5zM3 5h2v2H3zM2 7h2v4H2zM3 11h2v2H3zM5 13h6v2H5zM11 11h2v2h-2zM12 7h2v4h-2zM9 1h2v6H9zM11 2h2v4h-2zM13 3h1v2h-1z"/></svg><span>Replay step</span></button></div>
+</div>
+</section>
+
+<div class="cap" id="conns">
+<section class="pane px"><span class="nametag">Links</span><h3>TCP connections right now</h3><table class="stack" id="ledt"><thead><tr><th>#</th><th>Where</th><th>From</th><th>To</th><th>What it is</th></tr></thead><tbody id="led"></tbody></table></section>
+<section class="pane px"><span class="nametag">Event log</span><h3>Packets in this step</h3><table class="stack" id="evt"><thead><tr><th>Vis</th><th class="num">Time (s)</th><th>Last device</th><th>At device</th><th>Type</th></tr></thead><tbody id="ev"></tbody></table></section>
+</div>
+
+<section class="pane px comp" id="compendium"><span class="nametag">Compendium</span>
+<h2>Every technique side by side</h2>
+<div class="scroll"><table class="stack cmp" id="cmpt"><thead><tr><th>Technique</th><th>Entry point</th><th>Tunnel opened by</th><th>Last connection made by</th><th>Receiver sees</th></tr></thead><tbody id="cmpb"></tbody></table></div>
+<h3>Rule of thumb</h3>
+<p class="rule">With <code>-L</code>, <code>-D</code>, <code>portfwd</code> and <code>socks_proxy</code>, you connect to a port on kali, and jump01 makes the last connection. With <code>-R</code> and <code>portfwd -R</code>, the port is on jump01, and kali makes the last connection. A tunnel carries traffic both ways once it is up, whichever side opened it. Only normal TCP connections go through these tunnels. Ping, UDP and SYN scans can't use them.</p>
+<h3>References</h3>
+<ul class="refs">
+<li><a href="https://man.openbsd.org/ssh">ssh(1)</a> and <a href="https://man.openbsd.org/sshd_config">sshd_config(5)</a>: <code>-L</code>, <code>-D</code>, <code>-R</code> and <code>GatewayPorts</code></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc4254#section-7">RFC 4254 §7</a>: SSH forwarding channels</li>
+<li><a href="https://www.openssh.org/txt/socks4.protocol">SOCKS 4 protocol</a>: CONNECT requests</li>
+<li><a href="https://github.com/rofl0r/proxychains-ng">proxychains-ng</a>: <code>connect()</code> hooking</li>
+<li><a href="https://docs.metasploit.com/">Metasploit docs</a>: <code>autoroute</code>, <code>socks_proxy</code>, <code>portfwd</code></li>
+</ul>
+<p class="legal">Only use these techniques on systems you own or are authorized to test.</p>
+</section>
+
+</main>
+
+</body></html>
