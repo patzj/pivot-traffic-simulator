@@ -1,6 +1,6 @@
 # Pivot traffic simulator
 
-An interactive animation that shows how traffic moves through SSH and Meterpreter tunnels and port forwards. Packets travel between an attacker, a dual-homed pivot and an internal target, while an event list and a TCP connection table show who listens, who dials, and what each receiver sees as the source.
+Pivot Quest is an interactive, pixel-art animation that shows how traffic moves through SSH and Meterpreter tunnels and port forwards. A hooded operator narrates each step, RPG-style, while envelope packets travel along pixel cables between an attacker, a dual-homed pivot and an internal target. Alongside, an event list and a TCP connection table show who listens, who dials, and what each receiver sees as the source.
 
 It covers:
 
@@ -13,7 +13,13 @@ The example lab uses documentation and private address ranges. Use these techniq
 
 Open `index.html` in a browser. There is no build step, and it works straight from disk (`file://`) because the scripts are classic, deferred scripts rather than ES modules.
 
-The code is split into `index.html` (markup), `styles.css`, `engine.js` (drawing, routing, animation) and one file per technique in `scenes/`. The header has an Auto / Light / Dark theme switch; Auto follows your system setting.
+The code is split into:
+
+- `index.html`: the markup
+- `styles.css`: the styles. The page uses a light, muted pixel-art theme only.
+- `engine.js`: drawing, routing, sprite animation and the dialog box
+- `scenes/`: one file per technique
+- `assets/sprites/`: the sprite frames
 
 ## Deploy
 
