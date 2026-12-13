@@ -65,7 +65,7 @@ const HUB_OFF={tun:0,loc:-24,new:24,data:0};   // same for links between chips o
 const ARC=[[HOST.A.lane.R,CARD.y],[(HOST.A.lane.R+HOST.W.lane.L)/2,10],[HOST.W.lane.L,CARD.y]];
 const qb=t=>[0,1].map(d=>(1-t)**2*ARC[0][d]+2*t*(1-t)*ARC[1][d]+t*t*ARC[2][d]);
 const ARCP={xA:[.06,.14,.22,.3,.38].map(qb),xW:[.94,.86,.78,.7,.62].map(qb)};
-const KN={tun:'Tunnel',loc:'Your host',new:'Pivot side'};
+const KN={tun:'Tunnel',loc:'On Kali',new:'Pivot side'};
 const KINDS=['tun','loc','new','data'];
 
 /* ---- Scene state ---- */

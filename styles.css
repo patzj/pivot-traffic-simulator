@@ -241,7 +241,11 @@ td code{background:none;padding:0;white-space:nowrap}
 .comp h2{font:clamp(12px,1.6vw,16px)/1.5 var(--f-pix);margin:4px 0 16px}
 .comp h3{font-size:22px;letter-spacing:.04em;text-transform:uppercase;margin:26px 0 8px;color:var(--ink)}
 .cmp td:first-child{white-space:nowrap}
-.rule{max-width:80ch;margin:18px 0 0}
+.rule{max-width:80ch;margin:0}
+.gloss{display:grid;grid-template-columns:max-content minmax(0,1fr);margin:0;max-width:110ch}
+.gloss dt,.gloss dd{margin:0;padding:5px 0;border-bottom:2px solid var(--line2)}
+.gloss dt{padding-right:18px}.gloss dt::before{content:'';display:inline-block;width:8px;height:8px;background:var(--teal);box-shadow:0 0 0 2px var(--ink);margin:0 12px 0 2px;vertical-align:.12em}
+@media(max-width:600px){.gloss{grid-template-columns:minmax(0,1fr)}.gloss dt{border:0;padding-bottom:0}.cmp td:first-child{white-space:normal}}
 .refs{list-style:none;margin:0;padding:0}
 .refs li{padding-left:22px;position:relative;margin:4px 0}
 .refs li::before{content:'';position:absolute;left:2px;top:.45em;width:8px;height:8px;background:var(--teal);box-shadow:0 0 0 2px var(--ink)}

@@ -62,8 +62,24 @@
 
 <section class="pane px comp" id="compendium"><span class="nametag">Compendium</span>
 <h2>Every technique side by side</h2>
-<div class="scroll"><table class="stack cmp" id="cmpt"><thead><tr><th>Technique</th><th>Who listens first</th><th>Carrier opened by</th><th>Final connection made by</th><th>Source the receiver sees</th></tr></thead><tbody id="cmpb"></tbody></table></div>
-<p class="rule"><b>Rule of thumb.</b> Forward modes listen on your side and dial from the pivot; reverse modes do the opposite. Once a carrier is up, channels open either way. Only TCP streams ride these tunnels, never raw SYN, ICMP or UDP.</p>
+<div class="scroll"><table class="stack cmp" id="cmpt"><thead><tr><th>Technique</th><th>Entry point</th><th>Tunnel opened by</th><th>Last connection made by</th><th>Receiver sees</th></tr></thead><tbody id="cmpb"></tbody></table></div>
+<h3>Rule of thumb</h3>
+<p class="rule">With -L, -D, portfwd and socks_proxy, you connect to a port on Kali, and jump01 makes the last connection. With -R and portfwd -R, the port is on jump01, and Kali makes the last connection. A tunnel carries traffic both ways once it is up, whichever side opened it. Only normal TCP connections go through these tunnels. Ping, UDP and SYN scans can't use them.</p>
+<h3>Words to know</h3>
+<dl class="gloss">
+<dt>Pivot</dt><dd>A machine you control that can reach a network you can't. jump01 has a network card on each network, which makes it a good pivot.</dd>
+<dt>Loopback</dt><dd>The address 127.0.0.1, also called localhost. It always means "this machine".</dd>
+<dt>Listen, connect</dt><dd>A server listens on a port and waits. A client connects to that port from a random port of its own.</dd>
+<dt>SYN, SYN-ACK, RST</dt><dd>The first packets of a TCP connection. The client sends SYN to ask. The server answers SYN-ACK to accept, or RST to refuse.</dd>
+<dt>Tunnel</dt><dd>One connection, SSH or a Meterpreter session, that carries other connections inside it.</dd>
+<dt>Channel</dt><dd>One lane inside a tunnel. Each forwarded connection gets its own channel.</dd>
+<dt>SOCKS proxy</dt><dd>A program that connects for you. The client tells it which host and port it wants.</dd>
+<dt>proxychains</dt><dd>Starts a program and sends each connection it opens to a SOCKS proxy. It does this with LD_PRELOAD.</dd>
+<dt>Reverse payload</dt><dd>A program that connects back to you once it runs on the target. LHOST and LPORT are the address and port it connects to.</dd>
+<dt>Handler</dt><dd>The Metasploit program, <code>exploit/multi/handler</code>, that waits for a payload to connect.</dd>
+<dt>Meterpreter, TLV</dt><dd>Metasploit's agent on a machine you control. msfconsole talks to it over one connection, the session, in messages called TLVs (type, length, value).</dd>
+<dt>Raw packets</dt><dd>Packets a program builds itself, as nmap <code>-sS</code> and ping do. proxychains only catches normal connections, so it can't send these through a proxy.</dd>
+</dl>
 <h3>References</h3>
 <ul class="refs">
 <li><a href="https://man.openbsd.org/ssh">ssh(1)</a> and <a href="https://man.openbsd.org/sshd_config">sshd_config(5)</a>: -L, -D, -R and GatewayPorts</li>
