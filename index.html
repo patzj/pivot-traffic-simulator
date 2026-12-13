@@ -28,7 +28,6 @@
 <div class="wbar">
 <button class="qbtn" id="qbtn" aria-expanded="false" aria-controls="qlog"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h2v2H1zM5 3h10v2H5zM1 7h2v2H1zM5 7h10v2H5zM1 11h2v2H1zM5 11h10v2H5z"/></svg><span>Quests</span></button>
 <div class="qt"><h2 id="stitle"></h2><p id="skey"></p></div>
-<span class="mode"><i></i>Sim <span class="clock" id="clock">0.000 s</span></span>
 </div>
 <div class="figw">
 <svg id="fig" viewBox="0 0 1000 480" role="img" aria-label="Simulated network: Kali attack laptop, dual-homed Linux pivot server and internal Windows desktop joined by cables, with animated packets">
@@ -36,7 +35,6 @@
 <pattern id="gs" width="40" height="40" patternUnits="userSpaceOnUse"><rect class="t1" width="40" height="40"/><rect class="t2" width="20" height="20"/><rect class="t2" x="20" y="20" width="20" height="20"/></pattern>
 </defs>
 <rect class="floor" x="-1000" y="-1000" width="3000" height="2480" fill="url(#gs)"/>
-<rect class="zone z1" x="12" y="38" width="500" height="430"/><rect class="zone z2" x="518" y="38" width="470" height="430"/>
 <g id="zones"></g>
 <g id="blk"></g>
 <g id="hosts"></g><g id="wires"></g><g id="trails"></g><g id="links"></g><g id="chips"></g><g id="ends"></g><g id="pk"></g>
@@ -51,9 +49,9 @@
 <div class="cmd" id="cmd"><div class="cbar"><span>Terminal</span><button id="cp">Copy</button></div><pre id="cmdt"></pre></div>
 </div>
 <div class="sim">
-<button id="prev" aria-label="Previous step" title="Previous step (Left arrow)" aria-keyshortcuts="ArrowLeft"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h2v10H2zM12 3h2v10h-2zM10 4h2v8h-2zM8 5h2v6H8zM6 6h2v4H6zM5 7h1v2H5z"/></svg></button><button id="auto" aria-label="Play all steps"><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h2v12H3zM5 3h2v10H5zM7 4h2v8H7zM9 5h2v6H9zM11 6h2v4h-2zM13 7h1v2h-1z"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><span>Play</span></button><button id="next" class="pri" aria-label="Next step" title="Next step (Right arrow)" aria-keyshortcuts="ArrowRight"><span>Next</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3h2v10h-2zM2 3h2v10H2zM4 4h2v8H4zM6 5h2v6H6zM8 6h2v4H8zM10 7h1v2h-1z"/></svg></button>
+<button id="prev" aria-label="Previous step" title="Previous step (Left arrow)" aria-keyshortcuts="ArrowLeft"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h2v10H2zM12 3h2v10h-2zM10 4h2v8h-2zM8 5h2v6H8zM6 6h2v4H6zM5 7h1v2H5z"/></svg></button><button id="auto" aria-pressed="false" title="Step through the quest on its own"><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h2v12H3zM5 3h2v10H5zM7 4h2v8H7zM9 5h2v6H9zM11 6h2v4h-2zM13 7h1v2h-1z"/></svg><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><span>Autoplay</span></button><button id="next" class="pri" aria-label="Next step" title="Next step (Right arrow)" aria-keyshortcuts="ArrowRight"><span>Next</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3h2v10h-2zM2 3h2v10H2zM4 4h2v8H4zM6 5h2v6H6zM8 6h2v4H8zM10 7h1v2h-1z"/></svg></button>
 <div class="dots" id="dots"></div>
-<button id="rep" class="rep" aria-label="Replay this step"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h2v8H2zM2 11h11v2H2zM11 7h2v6h-2zM2 5h7v2H2zM9 2h1v8H9zM10 3h1v6h-1zM11 4h1v4h-1zM12 5h1v2h-1z"/></svg><span class="bl">Replay</span></button>
+<div class="rerun"><span class="mode"><i></i>Sim <span class="clock" id="clock">0.000 s</span></span><button id="rep" aria-label="Replay this step's packets" title="Run this step's packets again"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3h5v2H5zM3 5h2v2H3zM2 7h2v4H2zM3 11h2v2H3zM5 13h6v2H5zM11 11h2v2h-2zM12 7h2v4h-2zM9 1h2v6H9zM11 2h2v4h-2zM13 3h1v2h-1z"/></svg><span>Replay step</span></button></div>
 </div>
 </section>
 

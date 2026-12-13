@@ -22,16 +22,16 @@ There is no framework and no build step. The files load as classic `defer` scrip
   - a slim header: the logo and subtitle. Quests are never chosen from the header.
   - the quest log (`#qlog`, filled into `#tabs`): one chapter per scene group (`g`), in scene order. Each quest is a link to its hash, with the furthest step seen in this visit; a quest seen to its last step shows a tick. From 1760 px the log is a sticky sidebar left of the game window. Below that it is a menu that opens under the Quests button in the title bar and closes on a pick, Esc or a click outside.
   - the game window, which keeps the map, the narration, the command and the controls in view together:
-    - the title bar: the Quests button (menu mode only), the quest title and key, and the sim clock
+    - the title bar: the Quests button (menu mode only), the quest title and key
     - the world map: the SVG floor pattern and its empty layers. It never grows past its design height (480 px); the floor tiles run past the viewBox, so a letterboxed map still shows floor around it.
     - the operator's dialog box: the portrait beside the Operator name tag, the step label and the heading, then the text, then the terminal. The terminal is always there and fills the rest of the panel, with a title bar holding Copy; a step without a command says so.
-    - the control bar: previous, Play, Next (the primary button), the step buttons (steps behind you are filled in), and Replay at the far end. The arrow keys step too; Previous and Next say so in their tooltips.
+    - the control bar: previous, Autoplay, Next (the primary button), and the step buttons (steps behind you are filled in). At the far end are the sim clock and Replay step, which reruns the current step's packets; keeping them together shows that Replay step resets that clock, not the quest. Autoplay is a toggle (`aria-pressed`): while it runs it latches down and shows a pause icon, and its label stays "Autoplay". The arrow keys step too; Previous and Next say so in their tooltips.
   - From 1200 px the operator panel sits to the right of the map, with the control bar across both. The map takes its full 1000 px first; below 1440 px the panel gets at least 430 px. Below 1200 px the panel sits under the map. The target is a 1920×1080 laptop: the whole game window shows without scrolling at 1920×960, 1536×730 and 1440×800.
   - the connection and event tables
   - the compendium
 - `styles.css`: all styles. The page is light only: every colour is a plain token on `:root`, in a muted parchment palette.
   - Lines have one weight. Every outline, divider and SVG frame (cards, chips, ports, the docking squares) is 4 px; only tiny marks such as legend squares and type badges use 2 px. Small SVG tags (zone names, NO ROUTE, wire numbers) are solid fills with no stroke. A 4 px line stays whole at device scales 1, 1.25, 1.5 and 2; a 3 px or 2.5 px one does not. Don't add 3 px lines.
-  - A free-standing box (panel, portrait, terminal, button) has the notched 4 px outline from `--px-o`. Panels add only a hard drop shadow, never a bevel, so all four edges look the same; buttons keep their bevel. Regions inside the game window meet at 4 px dividers, and nothing straddles a divider: name tags sit on panel outlines, or inline as the Operator tag does.
+  - A free-standing box (panel, portrait, terminal, button) has the notched 4 px outline from `--px-o`. Panels add only a hard drop shadow, never a bevel, so all four edges look the same; buttons keep their bevel. A press, or a latched toggle, flips the bevel in place: no button ever moves or changes size, so a row of buttons stays level. Regions inside the game window meet at 4 px dividers, and nothing straddles a divider: name tags sit on panel outlines, or inline as the Operator tag does.
 - `engine.js`: the sprite ticker, the geometry, the world drawing, the router, the validator, the animation and the dialog box.
 - `assets/sprites/<component>/<anim>/NN.png`: the sprite frames, at 320 px. Each animation has four frames; the character's `face_right` pose has one.
 - `scenes/<id>.js`: one scene per file. Each file registers itself with `(window.PIVOT_SCENES ||= []).push({...})`.
@@ -81,7 +81,7 @@ Anchors are usually just chip ids, such as `['a1','a2','p1','w1']`. The router i
   - Any element with `data-spr="<component>/<anim>"` shows that animation, and one ticker (`TICK`, 140 ms) advances them all.
   - `data-still` pins frame 00, and `data-once` plays an animation once and holds its last frame. `setSpr()` changes an element's animation.
   - With reduced motion the ticker never starts, so every sprite rests on frame 00.
-- **Geometry.** `HOST`, `NIC`, `SY`, `CY`, `CARD` and `ARC` describe the lab in a 1000×480 viewBox. `ART` holds each device sprite's art centre inside its 320 px frame, measured from the opaque pixels of every frame, so `drawLab()` can centre the art in its icon box; measure it again if the sprites change. The chip slots in `SY` are 44 units apart, so a link between two processes on one host has room to show. `drawLab()` draws the cards, device sprites, cables and ports from these constants.
+- **Geometry.** `HOST`, `NIC`, `SY`, `CY`, `CARD` and `ARC` describe the lab in a 1000×480 viewBox. `ART` holds each device sprite's art centre inside its 320 px frame, measured from the opaque pixels of every frame, so `drawLab()` can centre the art in its icon box; measure it again if the sprites change. The chip slots in `SY` are 44 units apart, so a link between two processes on one host has room to show. Chips sit centred in their card: `card()` insets them by `PAD` (26) on both sides, and a side that faces a cable carries its lane down the middle of that inset, so give a card more width rather than trimming one side. Its width follows its widest chip text; check that before narrowing it. `ZONE` frames the cards with equal margins, meeting under the pivot's centre. `drawLab()` draws the zones, cards, device sprites, cables and ports from these constants.
 - **Cables and connections.** A cable is the physical link: a thin muted line, with a small hollow port at each NIC. It stays quiet so the connections drawn over it stand out. Each connection is a coloured line with a square where it docks on each process; the tunnel is the bold teal band.
 - **`route()` and `expand()`.**
   - Paths to another host leave a chip from its side, run along a lane inside the card to the cable, and go out through the port.
@@ -139,7 +139,7 @@ Check every change before you call it done:
 5. Check that these still work:
    - hash routing and arrow-key stepping
    - the ▼ button: the first press finishes the typing, the second goes to the next step
-   - Play/Pause and Copy
+   - Autoplay, Replay step and Copy; no control-bar button moves when it is held down or when Autoplay toggles
    - the quest log: one chapter per scene group, in scene order; a sidebar at 1920 px, a menu at 1536 px that closes on a pick, Esc or an outside click, and returns focus to the Quests button
    - reduced motion: the text shows at once, and every sprite rests on frame 00
 6. Check the type:

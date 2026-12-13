@@ -49,7 +49,8 @@ pre,.scroll{overflow-x:auto}
 button{--b:#efe9d8;--bh:var(--hi);--bs:var(--sh);font:21px/1 var(--f-txt);color:var(--ink);background:var(--b);border:0;min-height:44px;padding:0 16px;margin:4px;cursor:pointer;
  box-shadow:var(--px-o),inset 4px 4px 0 0 var(--bh),inset -4px -4px 0 0 var(--bs),0 8px 0 0 var(--drop)}
 button:hover{--b:#f6f1e2}
-button:active:not(:disabled){transform:translateY(4px);box-shadow:var(--px-o),inset 4px 4px 0 0 var(--bs)}
+/* Pressed: the bevel flips, so the face looks pushed in. The button never moves, so a row of buttons stays level. */
+button:active:not(:disabled),button[aria-pressed=true]{box-shadow:var(--px-o),inset 4px 4px 0 0 var(--bs),inset -4px -4px 0 0 var(--bh),0 8px 0 0 var(--drop)}
 button:focus-visible{outline:4px dashed var(--gold-ink);outline-offset:8px}
 button:disabled{opacity:.45;cursor:not-allowed;--b:#e2dccb}
 button svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges;flex:none}
@@ -104,10 +105,7 @@ button svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges;f
 .qt{flex:1}
 #stitle{font-size:26px;line-height:1.05}
 #skey{margin:2px 0 0;font-size:19px;line-height:1.15;color:var(--soft)}
-.mode{flex:none;display:inline-flex;align-items:center;gap:8px;font-size:19px;text-transform:uppercase;color:#156b64;white-space:nowrap}
-.mode .clock{text-transform:none;color:var(--mute);min-width:5.5ch;text-align:right;font-variant-numeric:tabular-nums}
-.mode i{width:8px;height:8px;background:var(--teal);box-shadow:0 0 0 2px var(--ink);animation:blink 1.2s step-end infinite}
-@media(max-width:700px){.wbar{flex-wrap:wrap}.qt{order:3;flex-basis:100%}.mode{margin-left:auto}}
+@media(max-width:700px){.wbar{flex-wrap:wrap}.qt{order:3;flex-basis:100%}}
 /* Stacked, the operator's top border divides it from the map. Beside the map, its left border does,
    and the title bar's bottom border is the only line above it. */
 .dialog{border-top:4px solid var(--ink)}
@@ -207,16 +205,21 @@ button svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges;f
 .cmd.none .cbar button{visibility:hidden}
 @media(max-width:600px){.dialog{padding:16px 14px}#sh{font-size:25px}#sx,.typed{font-size:21px}.cmd pre{font-size:19px}}
 
-/* ---- Controls: back, play, next (the main action), the steps, replay ---- */
+/* ---- Controls: back, Autoplay, Next (the main action), the steps; at the far end the step's
+   clock and Replay step, which reruns the step's packets. No button changes size or position. ---- */
 .sim{grid-area:sim;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 12px 10px;border-top:4px solid var(--ink);background:var(--card2)}
 .sim button{min-width:48px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 #auto .i-pause,#auto.on .i-play{display:none}#auto.on .i-pause{display:inline}
-#auto.on{box-shadow:var(--px-o),inset 4px 4px 0 0 var(--bs);transform:translateY(4px)}
+/* Autoplay latches down while it runs, in place, with a pause icon; its label stays, so its width does too. */
+#auto.on{--b:#d6ccb1}
 .dots{display:flex;gap:2px;flex-wrap:wrap;margin-left:14px}.dots button{min-height:36px;min-width:36px;padding:0;font-size:20px}
 /* Steps already behind you are filled in, like a progress track. */
 .dots button.past{--b:#d6ccb1;--bh:#e2d9c1;--bs:#b9ae92;color:var(--soft)}
-.sim .rep{margin-left:auto}
-@media(max-width:600px){.dots{order:3;flex-basis:100%;margin-left:0}.sim .bl{display:none}}
+.rerun{margin-left:auto;display:flex;align-items:center;gap:10px}
+.mode{flex:none;display:inline-flex;align-items:center;gap:8px;font-size:19px;text-transform:uppercase;color:#156b64;white-space:nowrap}
+.mode .clock{text-transform:none;color:var(--mute);min-width:5.5ch;text-align:right;font-variant-numeric:tabular-nums}
+.mode i{width:8px;height:8px;background:var(--teal);box-shadow:0 0 0 2px var(--ink);animation:blink 1.2s step-end infinite}
+@media(max-width:600px){.dots{order:3;flex-basis:100%;margin-left:0}.rerun{order:4}}
 
 /* ---- Connection table, event list ---- */
 .cap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:30px clamp(20px,2.5vw,34px);align-items:start}

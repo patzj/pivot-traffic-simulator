@@ -44,16 +44,25 @@ function preload(){
 const CY=276;                          // cable height, in the gap between slots 0 and 1
 const CARD={y:100,h:350,hd:92};        // card top, card height, header height
 const CH=40,SY=[234,318,402];          // chip height, chip centre per slot (44 units between chips)
+// Every card insets its chips by PAD on both sides, so the processes sit centred in their host. An
+// inset that faces a cable carries a lane down its middle; 26 is the least that keeps a lane's three
+// parallel wires clear of both the chips' docking squares and the card's outline. Card widths follow
+// the widest chip text: Kali's "127.0.0.1:9050 SOCKS" needs 210, jump01's 178, ws01's 166.
+const PAD=26;
+const card=(x,w,sides,o)=>({x,w,c0:x+PAD,c1:x+w-PAD,lane:Object.fromEntries(sides.map(s=>[s,s==='L'?x+PAD/2:x+w-PAD/2])),...o});
 const HOST={
- A:{x:30,w:250,c0:42,c1:252,lane:{R:266},name:'Kali',lines:['attack host','eth0 203.0.113.10']},
- P:{x:400,w:230,c0:426,c1:604,lane:{L:413,R:617},name:'jump01',lines:['dual-homed pivot','eth0 198.51.100.20','eth1 10.40.10.5']},
- W:{x:750,w:230,c0:778,c1:968,lane:{L:764},name:'ws01',lines:['Windows target','eth0 10.40.10.30']}};
-const NIC={Ae:{h:'A',x:280,n:'eth0',s:'R'},Pl:{h:'P',x:400,n:'eth0',s:'L'},Pr:{h:'P',x:630,n:'eth1',s:'R'},We:{h:'W',x:750,n:'eth0',s:'L'}};
+ A:card(25,262,['R'],{name:'Kali',lines:['attack host','eth0 203.0.113.10']}),
+ P:card(407,230,['L','R'],{name:'jump01',lines:['dual-homed pivot','eth0 198.51.100.20','eth1 10.40.10.5']}),
+ W:card(757,218,['L'],{name:'ws01',lines:['Windows target','eth0 10.40.10.30']})};
+const right=k=>HOST[k].x+HOST[k].w;
+const NIC={Ae:{h:'A',x:right('A'),n:'eth0',s:'R'},Pl:{h:'P',x:HOST.P.x,n:'eth0',s:'L'},Pr:{h:'P',x:right('P'),n:'eth1',s:'R'},We:{h:'W',x:HOST.W.x,n:'eth0',s:'L'}};
+// The two zones frame the cards with equal margins; they meet under the middle of the dual-homed pivot.
+const ZONE={l:HOST.A.x-14,r:right('W')+14,mid:HOST.P.x+HOST.P.w/2,y:38,h:430};
 const LINKS=[['Ae','Pl'],['Pr','We']],ORD={A:0,P:1,W:2};
 const TOP={At:'A',Wt:'W'};             // lane tops: where a "no route" attempt leaves a host
 const LANE_OFF={tun:0,loc:-5,new:5,data:0};    // keeps parallel wires in one lane apart
 const HUB_OFF={tun:0,loc:-24,new:24,data:0};   // same for links between chips of one host
-const ARC=[[HOST.A.lane.R,CARD.y],[515,10],[HOST.W.lane.L,CARD.y]];
+const ARC=[[HOST.A.lane.R,CARD.y],[(HOST.A.lane.R+HOST.W.lane.L)/2,10],[HOST.W.lane.L,CARD.y]];
 const qb=t=>[0,1].map(d=>(1-t)**2*ARC[0][d]+2*t*(1-t)*ARC[1][d]+t*t*ARC[2][d]);
 const ARCP={xA:[.06,.14,.22,.3,.38].map(qb),xW:[.94,.86,.78,.7,.62].map(qb)};
 const KN={tun:'Tunnel',loc:'Your host',new:'Pivot side'};
@@ -147,7 +156,9 @@ function fitTag(g,pad=7){const t=g.querySelector('text'),r=g.querySelector('rect
 /* ---- Static world: zones, host cards, cables (the physical links), ports ---- */
 function drawLab(){
  let h='',l='';
- $('zones').innerHTML=[[32,'Reachable from you','start'],[968,'Internal 10.40.8.0/22','end']].map(([x,t,a])=>
+ const Z=ZONE;
+ $('zones').innerHTML=`<rect class="zone z1" x="${Z.l}" y="${Z.y}" width="${Z.mid-3-Z.l}" height="${Z.h}"/><rect class="zone z2" x="${Z.mid+3}" y="${Z.y}" width="${Z.r-Z.mid-3}" height="${Z.h}"/>`+
+  [[Z.l+21,'Reachable from you','start'],[Z.r-21,'Internal 10.40.8.0/22','end']].map(([x,t,a])=>
   `<g class="zp"><rect y="48" height="22"/><text x="${x}" y="63" text-anchor="${a}">${t.toUpperCase()}</text></g>`).join('');
  $('zones').querySelectorAll('.zp').forEach(g=>fitTag(g,8));
  for(const[k,H]of Object.entries(HOST)){const{x,w}=H,y=CARD.y,tx=x+94;
@@ -165,7 +176,7 @@ function drawLab(){
  $('hosts').innerHTML=h;$('links').innerHTML=l;
  // "No route": a run of red pixels along the arc
  let r='';const N=56;for(let j=0;j<=N;j++){const[x,y]=qb(j/N);r+=`<rect x="${Math.round(x-2)}" y="${Math.round(y-2)}" width="4" height="4"/>`}
- $('blk').innerHTML=r+'<g class="nr"><rect y="27" height="20"/><text x="515" y="41" text-anchor="middle">NO ROUTE</text></g>';
+ $('blk').innerHTML=r+`<g class="nr"><rect y="27" height="20"/><text x="${ARC[1][0]}" y="41" text-anchor="middle">NO ROUTE</text></g>`;
  fitTag($('blk').querySelector('.nr'),7);
 }
 // Device sprites follow the traffic: receive, transmit, idle, or disconnected when the scene greys the host out.
@@ -264,7 +275,8 @@ function play(fl){
  raf=requestAnimationFrame(loop);
 }
 function done(){if(!auto)return;timer=setTimeout(()=>{if(i<SC[si].steps.length-1){i++;render()}else{auto=false;sync()}},2600)}
-function sync(){$('auto').lastChild.textContent=auto?'Pause':'Play';$('auto').setAttribute('aria-label',auto?'Pause':'Play all steps');$('auto').classList.toggle('on',auto)}
+// Autoplay is a toggle: it latches down and shows a pause icon while it runs; its label never changes.
+function sync(){$('auto').setAttribute('aria-pressed',auto);$('auto').classList.toggle('on',auto)}
 
 /* ---- The operator's dialog box ---- */
 // The portrait plugs in a cable on the step that brings the tunnel up, types on steps with a
