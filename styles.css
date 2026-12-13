@@ -3,7 +3,10 @@
    PICTURE: tiled world map, sprite devices, quiet cables under bold connections, envelope packets, dialog box
    COLOUR and TYPE: muted parchment and sand, ink outlines, teal tunnel, blue local, red pivot side,
    purple data, gold selection; VT323 for reading, Press Start 2P only for the logo and name tags
-   LAYOUT: header, quest board, game window (map, dialog, controls), links + event log, compendium */
+   LAYOUT: slim header; the quest log (a sidebar from 1760 px, a menu below that) beside the game
+   window (title bar, map, operator, controls); links + event log; compendium
+   LINES: one weight. Every outline, divider and SVG frame is 4 px; only tiny marks use 2 px. Small
+   SVG tags are solid fills with no stroke. 4 px stays whole at device scales 1, 1.25, 1.5 and 2. */
 
 /* ---- Tokens. Light only, kept muted so nothing glares. ---- */
 :root{color-scheme:light;
@@ -15,16 +18,18 @@
  /* Two pixel fonts. VT323 carries all reading text, digits included. Press Start 2P is display
     only: the logo, the name tags and the compendium heading, never below 12 px, never in the SVG. */
  --f-pix:'Press Start 2P',ui-monospace,monospace;--f-txt:'VT323',ui-monospace,monospace;
- /* The pixel box: a 4 px ink outline with notched corners, a bevel, and a hard drop shadow. */
+ /* The pixel box: a 4 px ink outline with notched corners, drawn outside the box. */
  --px-o:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink);
+ --lift:10px 10px 0 0 var(--drop);
  scrollbar-color:var(--ink) var(--bg2)}
 /* --k: the kind's colour, --kt: its text shade, --kf: its light tint for flashes */
 .k-tun{--k:var(--teal);--kt:#156b64;--kf:#a3d0c3}.k-loc{--k:var(--blue);--kt:#2f5694;--kf:#afbecf}.k-new{--k:var(--red);--kt:#9f312d;--kf:#e3ada2}.k-data{--k:var(--vio);--kt:#5f3c95;--kf:#c5b3d0}
 *{box-sizing:border-box;min-width:0;border-radius:0}
 ::selection{background:var(--gold-hi);color:var(--ink)}
+html{scroll-padding-top:20px}
 body{margin:0;background:var(--bg);color:var(--ink);font:21px/1.35 var(--f-txt);overflow-x:clip}
 img{image-rendering:pixelated}
-.band{padding:clamp(18px,2.6vw,34px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.wrap{max-width:1880px;margin:0 auto;padding-inline:clamp(12px,2vw,24px)}
 h1,h2,h3{font-family:var(--f-txt);font-weight:400;line-height:1.1;text-wrap:balance;margin:0}
 /* VT323 has one weight, so emphasis is a marker stroke instead of faux bold. */
 b,strong{font-weight:400;background:linear-gradient(transparent 55%,rgba(217,164,65,.45) 55%)}
@@ -34,13 +39,14 @@ a:focus-visible{outline:4px dashed var(--gold-ink);outline-offset:2px}
 pre,.scroll{overflow-x:auto}
 @keyframes blink{50%{opacity:0}}
 
-/* ---- Pixel box ---- */
-.px{box-shadow:var(--px-o),inset 4px 4px 0 0 var(--hi),inset -4px -4px 0 0 var(--sh),10px 10px 0 0 var(--drop);margin:4px}
-.pane{position:relative;background:var(--card);padding:28px 20px 18px}.pane+.pane{margin-top:26px}
+/* ---- Pixel box: outline plus a hard drop shadow, no bevel, so all four edges read the same ---- */
+.px{box-shadow:var(--px-o),var(--lift);margin:4px}
+.pane{position:relative;background:var(--card);padding:30px 20px 18px}
 .pane h3{font-size:21px;letter-spacing:.03em;text-transform:uppercase;margin-bottom:12px;color:var(--mute)}
-.nametag{position:absolute;top:-15px;left:16px;font:12px/1 var(--f-pix);text-transform:uppercase;background:var(--ink);color:var(--card);padding:8px 10px 6px;box-shadow:0 0 0 2px var(--card)}
+/* A name tag sits centred on the top outline of a free-standing panel. */
+.nametag{position:absolute;top:-15px;left:16px;font:12px/1 var(--f-pix);text-transform:uppercase;background:var(--ink);color:var(--card);padding:8px 10px 6px;box-shadow:0 0 0 4px var(--card)}
 
-/* ---- Buttons ---- */
+/* ---- Buttons: the outline, a light top-left and dark bottom-right bevel, and a drop below ---- */
 button{--b:#efe9d8;--bh:var(--hi);--bs:var(--sh);font:21px/1 var(--f-txt);color:var(--ink);background:var(--b);border:0;min-height:44px;padding:0 16px;margin:4px;cursor:pointer;
  box-shadow:var(--px-o),inset 4px 4px 0 0 var(--bh),inset -4px -4px 0 0 var(--bs),0 8px 0 0 var(--drop)}
 button:hover{--b:#f6f1e2}
@@ -48,51 +54,74 @@ button:active:not(:disabled){transform:translateY(4px);box-shadow:var(--px-o),in
 button:focus-visible{outline:4px dashed var(--gold-ink);outline-offset:8px}
 button:disabled{opacity:.45;cursor:not-allowed;--b:#e2dccb}
 button svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges;flex:none}
-.pri,.tabs button[aria-selected=true],.dots button.on{--b:var(--gold);--bh:var(--gold-hi);--bs:var(--gold-sh)}
-.pri:hover,.tabs button[aria-selected=true]:hover{--b:#e2b252}
-/* The RPG menu cursor: a stepped triangle, blinking */
-.tabs button::before{content:'';display:inline-block;width:6px;height:10px;margin-right:8px;vertical-align:1px;background:currentColor;visibility:hidden;
+.pri,.dots button.on{--b:var(--gold);--bh:var(--gold-hi);--bs:var(--gold-sh)}
+.pri:hover:not(:disabled){--b:#e2b252}
+/* The RPG menu cursor: a stepped triangle, blinking on the current entry */
+.qlog a::before{content:'';flex:none;align-self:center;width:6px;height:10px;background:currentColor;visibility:hidden;
  clip-path:polygon(0 0,33% 0,33% 10%,67% 10%,67% 30%,100% 30%,100% 70%,67% 70%,67% 90%,33% 90%,33% 100%,0 100%)}
-.tabs button[aria-selected=true]::before{visibility:visible;animation:blink 1s step-end infinite}
-.tabs button:hover::before{visibility:visible}
 
-/* ---- Header: logo and quest board. On wide screens they share one row. ---- */
-.title{padding:clamp(16px,2.4vw,26px) max(4vw,16px) clamp(16px,2.2vw,24px);border-bottom:4px solid var(--ink);background:var(--bg2)}
-.top{display:grid;gap:22px}
-.logo h1{font:clamp(22px,3.6vw,40px)/1.2 var(--f-pix);text-shadow:4px 4px 0 var(--sh)}
-@media(min-width:1200px){.logo h1{font-size:clamp(22px,2.6vw,40px)}.top{grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:40px}}
-.logo .sub{font-size:clamp(20px,2.2vw,24px);color:var(--soft);margin:8px 0 0}
-@media(min-width:1400px){.wrap{max-width:1640px}}
+/* ---- Header: logo, section links, the study-lab note. Quests live beside the game, not here. ---- */
+.top{background:var(--bg2);border-bottom:4px solid var(--ink)}
+.topw{display:flex;flex-wrap:wrap;align-items:center;gap:6px 26px;padding-block:9px}
+.logo{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px}
+.logo h1{font:20px/1.3 var(--f-pix);text-shadow:4px 4px 0 var(--sh)}
+.logo .sub{margin:0;font-size:20px;color:var(--soft)}
+.jump{margin-left:auto;display:flex;gap:4px 20px;font-size:20px}
+.note{margin:0;font-size:20px;color:var(--soft)}
+@media(max-width:700px){.jump{margin-left:0}}
 
-/* ---- Quest board: one row per chapter, buttons in equal columns ---- */
-.menu .pane{padding:26px 16px 12px;margin:4px 4px 8px}
-.tabs{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:6px 18px}
-.qrow{display:contents}
-.qbtn{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:4px 10px}
-.tabs button{white-space:nowrap;justify-self:stretch}
-.tabs .grp{font-size:20px;letter-spacing:.04em;color:var(--mute);text-transform:uppercase;padding-left:6px}
-@media(max-width:600px){.tabs{grid-template-columns:minmax(0,1fr);gap:2px}.qbtn+.grp{margin-top:10px}}
+/* ---- Page layout. Below 1760 px the quest log is a menu that opens from the title bar. From
+   1760 px it is a sticky sidebar, and the map, at its full 1000 px, still has the operator beside it. ---- */
+.layout{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:30px;align-items:start;padding-block:12px 48px}
+@media(min-width:1760px){
+ .layout{grid-template-columns:240px minmax(0,1fr);column-gap:28px}
+ .qlog{grid-column:1;grid-row:1/span 3;position:sticky;top:20px}
+ .layout>:not(.qlog){grid-column:2}
+ .wbar .qbtn{display:none}}
+@media(max-width:1759.98px){
+ .qlog{display:none;position:absolute;z-index:30;top:var(--qt,0px);left:var(--ql,12px);width:min(300px,calc(100% - 24px));box-shadow:var(--px-o),14px 14px 0 0 rgba(42,38,51,.35)}
+ .layout.open .qlog{display:block}}
 
-/* ---- Quest title and the game window: map, operator panel, controls ---- */
-.game{padding-top:clamp(14px,1.6vw,20px)}
-.quest{margin:0 4px 12px}
-#stitle{font-size:clamp(26px,2.6vw,32px)}#skey{font-size:20px;margin:4px 0 0;max-width:110ch;color:var(--soft)}
+/* ---- Quest log: one chapter per scene group, in scene order ---- */
+.qlog{background:var(--card);padding:30px 10px 12px}
+.qlog .grp{font-size:18px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:0 8px 4px;margin-bottom:4px;border-bottom:2px solid var(--line2)}
+.qlog .chap+.chap{margin-top:14px}
+.qlog ul{list-style:none;margin:0;padding:0}
+.qlog a{display:flex;align-items:baseline;gap:8px;padding:6px 8px;color:var(--ink);text-decoration:none;font-size:21px;line-height:1.1}
+.qlog a:hover{background:var(--gold-hi)}.qlog a:hover::before{visibility:visible}
+.qlog a[aria-current]{background:var(--gold)}
+.qlog a[aria-current]::before{visibility:visible;animation:blink 1s step-end infinite}
+.qlog a:focus-visible{outline-offset:-4px}
+.qn{flex:1;white-space:nowrap}
+.qp{flex:none;display:inline-flex;align-items:baseline;gap:5px;font-size:18px;color:var(--mute);font-variant-numeric:tabular-nums}
+.qlog a[aria-current] .qp{color:var(--ink)}
+/* A cleared quest gets a pixel tick */
+.qlog a.done .qp{color:#2c6e38}.qlog a.done .qp::before{content:'';align-self:center;width:10px;height:8px;background:currentColor;
+ clip-path:polygon(0 50%,20% 50%,20% 75%,40% 75%,40% 50%,60% 50%,60% 25%,80% 25%,80% 0,100% 0,100% 25%,80% 25%,80% 50%,60% 50%,60% 75%,40% 75%,40% 100%,20% 100%,20% 75%,0 75%)}
+
+/* ---- The game window: title bar, map, operator, controls. Regions meet at 4 px dividers. ---- */
 .win{background:var(--card);display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "map" "dlg" "sim"}
-.wbar{grid-area:bar}.figw{grid-area:map}.dialog{grid-area:dlg}.sim{grid-area:sim}
-.wbar{display:flex;align-items:center;gap:12px;padding:6px 16px;border-bottom:4px solid var(--ink);background:var(--card2);font-size:19px;color:var(--mute)}
-.wbar b{font-size:20px;color:var(--ink);text-transform:uppercase;letter-spacing:.04em;background:none}
-.mode{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-size:19px;text-transform:uppercase;color:#156b64;white-space:nowrap}
+.wbar{grid-area:bar;display:flex;align-items:center;gap:8px 16px;padding:6px 14px 6px 10px;border-bottom:4px solid var(--ink);background:var(--card2)}
+.qbtn{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px}
+.qbtn[aria-expanded=true]{--b:var(--gold);--bh:var(--gold-hi);--bs:var(--gold-sh)}
+.qt{flex:1}
+#stitle{font-size:26px;line-height:1.05}
+#skey{margin:2px 0 0;font-size:19px;line-height:1.15;color:var(--soft)}
+.mode{flex:none;display:inline-flex;align-items:center;gap:8px;font-size:19px;text-transform:uppercase;color:#156b64;white-space:nowrap}
 .mode .clock{text-transform:none;color:var(--mute);min-width:5.5ch;text-align:right;font-variant-numeric:tabular-nums}
 .mode i{width:8px;height:8px;background:var(--teal);box-shadow:0 0 0 2px var(--ink);animation:blink 1.2s step-end infinite}
+@media(max-width:700px){.wbar{flex-wrap:wrap}.qt{order:3;flex-basis:100%}.mode{margin-left:auto}}
 /* The map never grows past its design height; wider boxes show more floor at the sides. */
-.figw{overflow-x:auto;background:#d3cbb5}#fig{display:block;width:100%;min-width:780px;height:auto;max-height:480px}
-/* Wide screens: the map, no larger than its design size, with the operator panel beside it. If the
-   panel is the taller of the two, the map stays centred and the floor tiles fill the space around it. */
-@media(min-width:1400px){
- .win{grid-template-columns:minmax(0,1000px) minmax(440px,1fr);grid-template-areas:"bar bar" "map dlg" "sim sim"}
+.figw{grid-area:map;overflow-x:auto;background:#d3cbb5}#fig{display:block;width:100%;min-width:780px;height:auto;max-height:480px}
+/* From 1200 px the operator sits beside the map. The map takes up to its full 1000 px first, the
+   operator the rest. If the operator is the taller of the two, the map stays centred and the floor
+   tiles fill the space around it. */
+@media(min-width:1200px){
+ .win{grid-template-columns:minmax(0,1000px) minmax(380px,1fr);grid-template-areas:"bar bar" "map dlg" "sim sim"}
  .figw{overflow:hidden;display:grid}#fig{min-width:0;height:100%;max-height:none}
  .dialog{border-top:0;border-left:4px solid var(--ink)}}
-.note{font-size:20px;color:var(--soft);margin:14px 4px 0}
+/* Below 1440 px the operator takes a little more width, so long commands wrap less. */
+@media(min-width:1200px) and (max-width:1439.98px){.win{grid-template-columns:minmax(0,1000px) minmax(430px,1fr)}}
 
 /* ---- SVG: world, hosts, cables. Every label is VT323. ---- */
 #fig rect,#fig path,#fig line,#fig polyline{shape-rendering:crispEdges}
@@ -100,17 +129,17 @@ button svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges;f
 /* Unhinted metrics, so a label measures the same at every scale of the map. */
 #fig text{font-family:var(--f-txt);text-rendering:geometricPrecision}
 #fig .t1{fill:#d5ceb9}#fig .t2{fill:#d0c8b1}
-#fig .zone{stroke-width:3;stroke-dasharray:12 8}#fig .z1{fill:rgba(31,158,148,.07);stroke:rgba(21,107,100,.55)}#fig .z2{fill:rgba(200,68,63,.07);stroke:rgba(159,49,45,.55)}
-#fig .zp rect{fill:var(--card);stroke:var(--ink);stroke-width:2}#fig .zp text{font-size:17px;fill:var(--ink)}
+#fig .zone{stroke-width:4;stroke-dasharray:12 8}#fig .z1{fill:rgba(31,158,148,.07);stroke:rgba(21,107,100,.5)}#fig .z2{fill:rgba(200,68,63,.07);stroke:rgba(159,49,45,.5)}
+#fig .zp rect{fill:var(--ink)}#fig .zp text{font-size:17px;fill:var(--card)}
 #fig .dev .card{fill:var(--card);stroke:var(--ink);stroke-width:4;filter:drop-shadow(6px 6px 0 var(--drop))}
 #fig .dev .hd{fill:var(--card2)}#fig .dev .hdl{fill:var(--ink)}
 #fig .dev.dim{opacity:.45}
 #fig .hn{font-size:26px;fill:var(--ink)}#fig .ip{font-size:17px;fill:var(--soft)}
 /* Cables are the physical links: quiet, so the connections drawn over them stand out. */
 #fig .cab{fill:#a69e88}
-#fig .port{fill:var(--card);stroke:var(--ink);stroke-width:2.5}
+#fig .port{fill:var(--card);stroke:var(--ink);stroke-width:4}
 #fig .nic{font-size:17px;fill:var(--mute)}
-#fig #blk>rect{fill:var(--red)}#fig .nr rect{fill:var(--card);stroke:var(--red);stroke-width:2}#fig .nr text{font-size:17px;fill:#9f312d}
+#fig #blk>rect{fill:var(--red)}#fig .nr rect{fill:#9f312d}#fig .nr text{font-size:17px;fill:var(--slot)}
 
 /* ---- SVG: connection wires (one per row of the connection table) ---- */
 #fig .wire{fill:none;stroke:var(--k);stroke-width:3;stroke-linejoin:miter;stroke-linecap:square}
@@ -118,15 +147,15 @@ button svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges;f
 #fig .tb{fill:none;stroke:var(--k);stroke-width:8;stroke-linejoin:miter}
 #fig .tf{fill:none;stroke:#e3f5f1;stroke-width:2;stroke-dasharray:6 6;stroke-linejoin:miter;animation:flow .8s steps(4) infinite}
 @keyframes flow{to{stroke-dashoffset:-12}}
-/* Where a connection docks on a process */
-#fig #ends rect{fill:var(--k);stroke:var(--ink);stroke-width:2}
+/* Where a connection docks on a process: a kind-coloured square in a 4 px ink frame */
+#fig #ends rect{fill:var(--k);stroke:var(--ink);stroke-width:4}
 #fig .tunl rect{fill:var(--ink)}#fig .tunl text{font-size:17px;fill:#bdf0e8}
-#fig .wn rect{fill:var(--card);stroke:var(--k);stroke-width:2.5}#fig .wn text{font-size:16px;fill:var(--kt)}
+#fig .wn rect{fill:var(--kt)}#fig .wn text{font-size:16px;fill:var(--slot)}
 
 /* ---- SVG: process chips, drawn as item slots ---- */
-#fig .chip .slot{fill:var(--slot);stroke:var(--ink);stroke-width:3}#fig .chip .bev{fill:var(--sh)}
-#fig .chip.lis .slot{stroke-dasharray:6 4}
-#fig .chip.hl .slot{stroke:var(--gold-ink);stroke-width:4;stroke-dasharray:none;fill:#f6eacb}
+#fig .chip .slot{fill:var(--slot);stroke:var(--ink);stroke-width:4}
+#fig .chip.lis .slot{stroke-dasharray:8 4}
+#fig .chip.hl .slot{stroke:var(--gold-ink);stroke-dasharray:none;fill:#f6eacb}
 #fig .cur{fill:var(--gold-ink);animation:blink 1s step-end infinite}
 #fig .chip.rx .slot{animation:rx .9s steps(3)}
 @keyframes rx{from{fill:var(--kf);stroke:var(--k)}}
@@ -144,27 +173,20 @@ button svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges;f
 #fig .xx rect{fill:var(--red)}
 #fig .xt{font-size:18px;fill:#9f312d;stroke:var(--card);stroke-width:4;paint-order:stroke}
 
-/* ---- Sim controls ---- */
-.sim{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px 12px;border-top:4px solid var(--ink);background:var(--card2)}
-.sim button{min-width:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.pri .i-pause,.pri.on .i-play{display:none}.pri.on .i-pause{display:inline}
-.dots{display:flex;gap:2px;flex-wrap:wrap;margin-left:14px}.dots button{min-height:36px;min-width:36px;padding:0;font-size:20px}
-.sim .rep{margin-left:auto}
-@media(max-width:600px){.dots{order:3;flex-basis:100%;margin-left:0}.sim .bl{display:none}}
-
 /* ---- Dialog box: the operator narrates the step ----
-   A lead block (portrait beside the step label and heading, then the text and ▼), then the terminal.
-   fitDialog() fixes the lead's height per quest, so the terminal always starts at the same place. */
-.dialog{position:relative;display:flex;flex-direction:column;gap:12px;background:var(--card);padding:24px 18px 16px;border-top:4px solid var(--ink)}
-.dialog .nametag{left:20px}
-.lead{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"por hd" "say say";column-gap:14px;align-content:start}
-.portrait{grid-area:por;position:relative;width:64px;height:80px;overflow:hidden;margin:4px;background:linear-gradient(#c3ccce 0 40%,#cfd3cb 40% 72%,#c4b998 72% 100%);box-shadow:var(--px-o),inset -4px -4px 0 0 rgba(42,38,51,.15)}
+   A lead block (portrait beside the name tag, step and heading; then the text and ▼), then the
+   terminal, which fills the rest of the panel. fitDialog() fixes the lead's height per quest, so the
+   terminal always starts at the same place, and the panel's height, so the controls never move. */
+.dialog{grid-area:dlg;display:flex;flex-direction:column;gap:12px;background:var(--card);padding:14px 18px 14px;border-top:4px solid var(--ink)}
+.lead{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"por hd" "say say";column-gap:16px;align-content:start}
+.portrait{grid-area:por;position:relative;width:64px;height:80px;overflow:hidden;margin:4px;background:linear-gradient(#c3ccce 0 40%,#cfd3cb 40% 72%,#c4b998 72% 100%);box-shadow:var(--px-o)}
 .portrait img{position:absolute;width:104px;height:104px;left:-20px;top:-14px}
 .hd{grid-area:hd;align-self:center}
-.pos{font-size:19px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:0 0 4px}
+.pos{display:flex;align-items:center;gap:12px;font-size:19px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+.dialog .nametag{position:static;box-shadow:none;padding:6px 8px 5px}
 #sh{font-size:28px}
 /* The ▼ sits in the bottom-right corner of the text, which keeps clear of it. */
-.say{grid-area:say;position:relative;margin-top:10px;padding-right:34px}#sx,.typed{margin:0;font-size:22px;line-height:1.3}
+.say{grid-area:say;position:relative;margin-top:8px;padding-right:34px}#sx,.typed{margin:0;font-size:21px;line-height:1.28}
 .typed{position:absolute;inset:0 34px 0 0}.typed code:empty{display:none}
 #sx.ghost,#sx.ghost *{color:transparent;background:none}
 .more{position:absolute;right:-8px;bottom:-4px;width:40px;height:32px;min-height:0;padding:0;background:none;box-shadow:none;margin:0}
@@ -174,21 +196,34 @@ button svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges;f
 .more:hover,.more:active:not(:disabled){background:var(--gold-hi);box-shadow:none;transform:none}
 .more:disabled{opacity:1}.dialog.ready .more:disabled::before{opacity:.15;animation:none}
 /* The terminal: always docked, a title bar with Copy, then one row per command line. */
-.cmd{margin:0 4px 4px;background:var(--term);color:var(--term-ink);box-shadow:var(--px-o);display:flex;flex-direction:column}
+.cmd{flex:1 0 auto;margin:4px;background:var(--term);color:var(--term-ink);box-shadow:var(--px-o);display:flex;flex-direction:column}
 .cbar{display:flex;align-items:center;justify-content:space-between;padding:0 2px 0 12px;background:#26302d;font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:#93aaa2}
-.cbar button{min-height:28px;margin:4px;padding:0 12px;font-size:18px}
-.cmd pre{margin:0;padding:8px 14px 10px;flex:1;font:21px/1.15 var(--f-txt);display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 1ch;align-content:start;align-items:baseline;white-space:pre-wrap;overflow-wrap:anywhere}
+.cbar button{min-height:24px;margin:4px 8px 8px;padding:0 12px;font-size:18px}
+.cmd pre{margin:0;padding:8px 14px 10px;flex:1;font:21px/1.1 var(--f-txt);display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 1ch;align-content:start;align-items:baseline;white-space:pre-wrap;overflow-wrap:anywhere}
 .cmd .pr{color:#8fd1a7;user-select:none;white-space:nowrap}
 .cmd .tk{display:inline-block;max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap}
 .cmd .cmt{color:#93aaa2;margin-left:1ch}
 .cmd .nil{color:#93aaa2}
 .cmd.none .cbar button{visibility:hidden}
-@media(max-width:600px){.dialog{padding:24px 14px 16px}#sh{font-size:25px}#sx,.typed{font-size:21px}.cmd pre{font-size:19px}}
+@media(max-width:600px){.dialog{padding:16px 14px}#sh{font-size:25px}#sx,.typed{font-size:21px}.cmd pre{font-size:19px}}
+
+/* ---- Controls: back, play, next (the main action), the steps, the key hint, replay ---- */
+.sim{grid-area:sim;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 12px 10px;border-top:4px solid var(--ink);background:var(--card2)}
+.sim button{min-width:48px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+#auto .i-pause,#auto.on .i-play{display:none}#auto.on .i-pause{display:inline}
+#auto.on{box-shadow:var(--px-o),inset 4px 4px 0 0 var(--bs);transform:translateY(4px)}
+.dots{display:flex;gap:2px;flex-wrap:wrap;margin-left:14px}.dots button{min-height:36px;min-width:36px;padding:0;font-size:20px}
+/* Steps already behind you are filled in, like a progress track. */
+.dots button.past{--b:#d6ccb1;--bh:#e2d9c1;--bs:#b9ae92;color:var(--soft)}
+.keys{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:19px;color:var(--mute);padding-right:6px}
+.keys kbd{display:inline-grid;place-items:center;width:24px;height:22px;background:var(--slot);box-shadow:0 0 0 2px var(--mute)}
+.keys svg{width:12px;height:12px;fill:var(--mute);shape-rendering:crispEdges}
+@media(max-width:1000px){.keys{display:none}.sim .rep{margin-left:auto}}
+@media(max-width:600px){.dots{order:3;flex-basis:100%;margin-left:0}.sim .bl{display:none}}
 
 /* ---- Connection table, event list ---- */
-.cap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:clamp(20px,2.5vw,34px);align-items:start}
-@media(max-width:1100px){.cap{grid-template-columns:minmax(0,1fr)}.cap .pane+.pane{margin-top:12px}}
-.cap .pane+.pane{margin-top:4px}
+.cap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:30px clamp(20px,2.5vw,34px);align-items:start}
+@media(max-width:1100px){.cap{grid-template-columns:minmax(0,1fr)}}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:20px;line-height:1.2}
 th{text-align:left;font-size:18px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);background:var(--card2);border-bottom:4px solid var(--ink);padding:6px 8px}
 td{border-bottom:2px solid var(--line2);padding:7px 8px;vertical-align:top}
@@ -197,7 +232,7 @@ td code{background:none;padding:0;white-space:nowrap}
 .sq{display:inline-block;width:12px;height:12px;background:var(--k);box-shadow:0 0 0 2px var(--ink);vertical-align:0;margin:0 8px 0 2px}
 .num{text-align:right}
 #led td:nth-child(2){white-space:nowrap}
-.wnum{display:inline-grid;place-items:center;width:24px;height:24px;background:var(--slot);box-shadow:inset 0 0 0 3px var(--k);color:var(--kt);font-size:18px;line-height:1}
+.wnum{display:inline-grid;place-items:center;width:24px;height:24px;background:var(--kt);color:var(--slot);font-size:18px;line-height:1}
 .empty{color:var(--mute)}#ev tr{animation:in .45s steps(3)}@keyframes in{from{background:var(--gold-hi)}}
 .ty{font-size:19px;line-height:1;padding:2px 6px;background:color-mix(in srgb,var(--k) 16%,transparent);color:var(--kt);box-shadow:inset 0 0 0 2px var(--k)}
 @media(max-width:600px){table{font-size:19px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:2px solid var(--line2)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;background:none!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack td.empty{padding-inline-start:0}td code{white-space:normal}}

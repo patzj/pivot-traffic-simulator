@@ -146,7 +146,7 @@ function drawLab(){
   `<g class="zp"><rect y="48" height="22"/><text x="${x}" y="63" text-anchor="${a}">${t.toUpperCase()}</text></g>`).join('');
  $('zones').querySelectorAll('.zp').forEach(g=>fitTag(g,8));
  for(const[k,H]of Object.entries(HOST)){const{x,w}=H,y=CARD.y,tx=x+94;
-  h+=`<g class="dev" id="dev${k}"><rect class="card" x="${x}" y="${y}" width="${w}" height="${CARD.h}"/><rect class="hd" x="${x+2}" y="${y+2}" width="${w-4}" height="${CARD.hd-2}"/><rect class="hdl" x="${x}" y="${y+CARD.hd}" width="${w}" height="3"/>`+
+  h+=`<g class="dev" id="dev${k}"><rect class="card" x="${x}" y="${y}" width="${w}" height="${CARD.h}"/><rect class="hd" x="${x+2}" y="${y+2}" width="${w-4}" height="${CARD.hd-2}"/><rect class="hdl" x="${x}" y="${y+CARD.hd-1}" width="${w}" height="4"/>`+
    `<image id="spr${k}" data-spr="${DEV[k]}/idle" href="${src(DEV[k]+'/idle',0)}" x="${x+6}" y="${y+4}" width="86" height="86"/>`+
    `<text class="hn" x="${tx}" y="${y+32}">${H.name}</text>`+H.lines.map((t,j)=>`<text class="ip" x="${tx}" y="${y+52+j*16}">${t}</text>`).join('')+'</g>'}
  // Cables are the physical links, drawn quiet; the connections on top of them carry the colour.
@@ -168,7 +168,7 @@ function drawChips(sc,st,step){
  const hl=step.hl||[];
  $('chips').innerHTML=Object.keys(sc.chips).filter(q=>st.chips.has(q)).map(q=>{
   const c=chipOf(sc,st,q),H=HOST[c.h],x=H.c0,w=H.c1-H.c0,cy=SY[c.s],y=cy-CH/2,tx=x+21,on=hl.includes(q);
-  let s=`<g class="chip${c.l?' lis':''}${on?' hl':''}" data-c="${q}"><rect class="slot" x="${x}" y="${y}" width="${w}" height="${CH}"/><rect class="bev" x="${x+2}" y="${y+CH-6}" width="${w-4}" height="4"/>`;
+  let s=`<g class="chip${c.l?' lis':''}${on?' hl':''}" data-c="${q}"><rect class="slot" x="${x}" y="${y}" width="${w}" height="${CH}"/>`;
   // A highlighted chip gets the blinking menu cursor in place of its status pixel.
   s+=on?`<path class="cur" d="M${x+7} ${cy-5}h2v10h-2zM${x+9} ${cy-4}h2v8h-2zM${x+11} ${cy-3}h2v6h-2zM${x+13} ${cy-1}h2v2h-2z"/>`:`<rect class="pd" x="${x+8}" y="${cy-3}" width="6" height="6"/>`;
   if(c.sk){s+=`<text class="cn" x="${tx}" y="${cy-4}">${esc(c.t)}</text>`;
@@ -307,24 +307,50 @@ function render(){
  $('pos').textContent=`Step ${i+1} of ${n}`;$('sh').textContent=step.h;say(step.x);
  showCmd(step.cmd);$('cp').textContent='Copy';portrait(sc,st,step);
  $('prev').disabled=i===0;$('next').disabled=i===n-1;
- $('dots').innerHTML=sc.steps.map((_,k)=>`<button class="${k===i?'on':''}" data-k="${k}" aria-label="Step ${k+1}"${k===i?' aria-current="step"':''}>${k+1}</button>`).join('');
- document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',+b.dataset.s===si));
+ $('dots').innerHTML=sc.steps.map((_,k)=>`<button class="${k===i?'on':k<i?'past':''}" data-k="${k}" aria-label="Step ${k+1}"${k===i?' aria-current="step"':''}>${k+1}</button>`).join('');
+ questLog();
  const led=[...st.led.values()],LH=heads('ledt');
  $('led').innerHTML=led.length?led.map(([,k,a,b,nt],j)=>`<tr><td data-l="${LH[0]}"><span class="wnum k-${k}">${j+1}</span></td><td data-l="${LH[1]}"><span class="sq k-${k}"></span>${KN[k]}</td><td data-l="${LH[2]}"><code>${esc(a)}</code></td><td data-l="${LH[3]}"><code>${esc(b)}</code></td><td data-l="${LH[4]}">${esc(nt)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No connections yet</td></tr>';
  play(step.f);
 }
 function go(s){si=s;i=0;auto=false;sync();try{history.replaceState(null,'','#'+SC[s].id)}catch(e){}fitDialog();render()}
 
+/* ---- Quest log ----
+   One chapter per scene group, in scene order. Each quest is a link to its hash, so the back
+   button walks between quests. The count is the furthest step seen in this visit; a quest seen
+   to its last step is cleared. From 1760 px the log is a sidebar; below that it is a menu that
+   opens under the Quests button in the title bar. */
+const seen=[];
+function questLog(){seen[si]=Math.max(seen[si]||0,i+1);
+ document.querySelectorAll('#tabs a').forEach(a=>{const k=+a.dataset.s,n=SC[k].steps.length,v=seen[k]||0,on=k===si;
+  if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');a.classList.toggle('done',v===n);
+  a.querySelector('.qp').textContent=`${on?i+1:v}/${n}`;a.title=v===n?'Cleared':''})}
+const DOCK=matchMedia('(min-width:1760px)');
+const isOpen=()=>$('layout').classList.contains('open');
+// The menu hangs just under the Quests button.
+function placeMenu(){const L=$('layout'),r=$('qbtn').getBoundingClientRect(),o=L.getBoundingClientRect();
+ L.style.setProperty('--qt',Math.round(r.bottom-o.top+14)+'px');L.style.setProperty('--ql',Math.round(Math.max(12,r.left-o.left))+'px')}
+function menu(open){if(DOCK.matches)open=false;if(open)placeMenu();
+ $('layout').classList.toggle('open',open);$('qbtn').setAttribute('aria-expanded',open);
+ if(open)($('tabs').querySelector('[aria-current]')||$('tabs').querySelector('a')).focus()}
+
 /* ---- Wire up ---- */
 validate();preload();if(!RM)setInterval(tick,TICK);
 function start(){
  drawLab();
- // The quest board: one row per chapter (scene group), in scene order.
- const rows=[];SC.forEach((s,k)=>{let r=rows[rows.length-1];if(!r||r.g!==s.g)rows.push(r={g:s.g,b:[]});r.b.push(`<button role="tab" data-s="${k}">${esc(s.tab)}</button>`)});
- $('tabs').innerHTML=rows.map(r=>`<div class="qrow" role="none"><span class="grp">${esc(r.g)}</span><div class="qbtn" role="none">${r.b.join('')}</div></div>`).join('');
+ // The quest log: one chapter per scene group, in scene order.
+ const rows=[];SC.forEach((s,k)=>{let r=rows[rows.length-1];if(!r||r.g!==s.g)rows.push(r={g:s.g,b:[]});
+  r.b.push(`<li><a href="#${esc(s.id)}" data-s="${k}"><span class="qn">${esc(s.tab)}</span><span class="qp"></span></a></li>`)});
+ $('tabs').innerHTML=rows.map(r=>`<div class="chap"><h3 class="grp">${esc(r.g)}</h3><ul>${r.b.join('')}</ul></div>`).join('');
  const CMH=heads('cmpt');
  $('cmpb').innerHTML=SC.map(s=>'<tr>'+(s.cmp||[]).map((c,j)=>`<td data-l="${CMH[j]}">${esc(c)}</td>`).join('')+'</tr>').join('');
- $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.s)});
+ // A quest link changes the hash, and hashchange loads the quest. The menu closes and hands focus back.
+ $('tabs').addEventListener('click',e=>{if(e.target.closest('a')&&isOpen()){menu(false);$('qbtn').focus()}});
+ $('qbtn').onclick=()=>menu(!isOpen());
+ document.addEventListener('click',e=>{if(isOpen()&&!e.target.closest('#qlog,#qbtn'))menu(false)});
+ DOCK.addEventListener('change',()=>menu(false));
+ // Section links scroll without touching the hash, which belongs to the quest.
+ document.querySelectorAll('.jump a').forEach(a=>a.onclick=e=>{e.preventDefault();document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:RM?'auto':'smooth'})});
  $('dots').addEventListener('click',e=>{const b=e.target.closest('button');if(b){i=+b.dataset.k;render()}});
  $('prev').onclick=()=>{if(i>0){i--;render()}};$('next').onclick=()=>{if(i<SC[si].steps.length-1){i++;render()}};
  $('more').onclick=()=>{if(typing)typing();else $('next').click()};
@@ -332,11 +358,13 @@ function start(){
  $('rep').onclick=()=>{const sc=SC[si];portrait(sc,stateAt(sc,i),sc.steps[i]);play(sc.steps[i].f)};
  $('auto').onclick=()=>{auto=!auto;sync();if(auto){if(i===SC[si].steps.length-1)i=0;render()}else clearTimeout(timer)};
  $('cp').onclick=()=>{if(!SC[si].steps[i].cmd)return;navigator.clipboard.writeText(cmdLines(SC[si].steps[i].cmd).map(l=>l.c).join('\n')).then(()=>{$('cp').textContent='Copied'},()=>{$('cp').textContent='Select & copy'})};
- addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.closest('input,textarea'))return;
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&isOpen()){menu(false);$('qbtn').focus();return}
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.closest('input,textarea'))return;
   if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
- const fromHash=()=>{const k=SC.findIndex(s=>'#'+s.id===location.hash);return k<0?0:k};
- let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(fitDialog,150)});
- addEventListener('hashchange',()=>{const k=fromHash();if(k!==si)go(k)});
+ const hashIdx=()=>SC.findIndex(s=>'#'+s.id===location.hash),fromHash=()=>Math.max(0,hashIdx());
+ let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{fitDialog();if(isOpen())placeMenu()},150)});
+ // Only a quest's own hash switches quests; any other hash leaves the current one alone.
+ addEventListener('hashchange',()=>{const k=hashIdx();if(k>=0&&k!==si)go(k)});
  if(SC.length)go(fromHash());else console.error('[scene check] no scenes loaded');
 }
 // SVG labels are measured, so wait for the pixel fonts (or give up after 2.5 s and use fallbacks).

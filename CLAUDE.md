@@ -18,17 +18,20 @@ The internal network is 10.40.8.0/22, which the attacker cannot route to. The re
 
 There is no framework and no build step. The files load as classic `defer` scripts, not ES modules, so opening `index.html` straight from disk (`file://`) still works.
 
-- `index.html`: the markup and the `<script>` tags. The order of the scene tags is the order of the tabs. The markup covers:
-  - the header: the logo and the quest board (`#tabs`), side by side from 1200 px. The engine fills the board with one row per scene group (`g`), its buttons in equal columns.
+- `index.html`: the markup and the `<script>` tags. The order of the scene tags is the order of the quests. The markup covers:
+  - a slim header: the logo, links to the tables and the compendium, and the study-lab note. Quests are never chosen from the header.
+  - the quest log (`#qlog`, filled into `#tabs`): one chapter per scene group (`g`), in scene order. Each quest is a link to its hash, with the furthest step seen in this visit; a quest seen to its last step shows a tick. From 1760 px the log is a sticky sidebar left of the game window. Below that it is a menu that opens under the Quests button in the title bar and closes on a pick, Esc or a click outside.
   - the game window, which keeps the map, the narration, the command and the controls in view together:
-    - the window bar, with the sim clock
+    - the title bar: the Quests button (menu mode only), the quest title and key, and the sim clock
     - the world map: the SVG floor pattern and its empty layers. It never grows past its design height (480 px); the floor tiles run past the viewBox, so a letterboxed map still shows floor around it.
-    - the operator's dialog box: the portrait beside the step label and heading, then the text, then the terminal. The terminal is always there, with a title bar holding Copy; a step without a command says so.
-    - the control bar: previous, Play, next, the step buttons, and Replay at the far end
-  - From 1400 px the page widens to 1640 px, and the operator panel sits to the right of the map (at most 1000 px wide), with the control bar across both. Below that, the panel sits under the map. The target is a 1920×1080 screen showing the whole game window without scrolling.
+    - the operator's dialog box: the portrait beside the Operator name tag, the step label and the heading, then the text, then the terminal. The terminal is always there and fills the rest of the panel, with a title bar holding Copy; a step without a command says so.
+    - the control bar: previous, Play, Next (the primary button), the step buttons (steps behind you are filled in), the arrow-key hint, and Replay at the far end
+  - From 1200 px the operator panel sits to the right of the map, with the control bar across both. The map takes its full 1000 px first; below 1440 px the panel gets at least 430 px. Below 1200 px the panel sits under the map. The target is a 1920×1080 laptop: the whole game window shows without scrolling at 1920×960, 1536×730 and 1440×800.
   - the connection and event tables
   - the compendium
 - `styles.css`: all styles. The page is light only: every colour is a plain token on `:root`, in a muted parchment palette.
+  - Lines have one weight. Every outline, divider and SVG frame (cards, chips, ports, the docking squares) is 4 px; only tiny marks such as legend squares and type badges use 2 px. Small SVG tags (zone names, NO ROUTE, wire numbers) are solid fills with no stroke. A 4 px line stays whole at device scales 1, 1.25, 1.5 and 2; a 3 px or 2.5 px one does not. Don't add 3 px lines.
+  - A free-standing box (panel, portrait, terminal, button) has the notched 4 px outline from `--px-o`. Panels add only a hard drop shadow, never a bevel, so all four edges look the same; buttons keep their bevel. Regions inside the game window meet at 4 px dividers, and nothing straddles a divider: name tags sit on panel outlines, or inline as the Operator tag does.
 - `engine.js`: the sprite ticker, the geometry, the world drawing, the router, the validator, the animation and the dialog box.
 - `assets/sprites/<component>/<anim>/NN.png`: the sprite frames, at 320 px. Each animation has four frames; the character's `face_right` pose has one.
 - `scenes/<id>.js`: one scene per file. Each file registers itself with `(window.PIVOT_SCENES ||= []).push({...})`.
@@ -39,8 +42,8 @@ To add a scene, add `scenes/<id>.js` and a `<script>` tag before `engine.js`.
 
 Each scene has these fields:
 
-- `id`: the URL hash
-- `g`: the tab group
+- `id`: the URL hash. Don't reuse an element id, or the quest link would scroll to it.
+- `g`: the quest log chapter
 - `tab`, `title`, `key`: display text. `key` is at most 140 characters.
 - `tl`: the tunnel label. It must fit in the 120 px gap between cards.
 - `app`: the event-list Type for `data` flights
@@ -97,12 +100,12 @@ Anchors are usually just chip ids, such as `['a1','a2','p1','w1']`. The router i
   - `play()` animates the flights and fills the event list.
   - `render()` redraws everything for the current step.
 - **Dialog box.**
-  - `fitDialog()` measures every step of the current quest. The text block gets the height of the longest text, so the terminal always starts at the same place, and the terminal is only as tall as its command. The dialog gets the height of the largest step, so the control bar never moves. It runs on every scene change and on resize.
+  - `fitDialog()` measures every step of the current quest. The text block gets the height of the longest text, so the terminal always starts at the same place. The dialog gets the height of the largest step, so the control bar never moves, and the terminal fills what is left. It runs on every scene change and on resize.
   - The portrait plays `connect_cable` on the step where a `tun` row first appears, `type` on any other step with a `cmd`, and `face_right` otherwise.
   - `say()` types the explanation over a transparent full copy in `#sx`, which keeps the box's size and gives screen readers the whole text.
   - The ▼ button, or a click on the text, finishes the typing; pressing ▼ again goes to the next step.
 - **Fonts.**
-  - VT323: everything you read, including body text, headings, buttons, tabs, tables, code and every SVG label. Its digits stay clear, which matters for IPs and ports. It has one weight, so `<b>` is drawn as a gold marker stroke.
+  - VT323: everything you read, including body text, headings, buttons, the quest log, tables, code and every SVG label. Its digits stay clear, which matters for IPs and ports. It has one weight, so `<b>` is drawn as a gold marker stroke.
   - Press Start 2P: only the logo, the panel name tags and the compendium heading, never below 12 px and never in the SVG.
   - SVG labels are measured, so `start()` waits for the fonts, for 2.5 s at most.
 
@@ -137,7 +140,7 @@ Check every change before you call it done:
    - hash routing and arrow-key stepping
    - the ▼ button: the first press finishes the typing, the second goes to the next step
    - Play/Pause and Copy
-   - the quest board: one row per scene group, in scene order
+   - the quest log: one chapter per scene group, in scene order; a sidebar at 1920 px, a menu at 1536 px that closes on a pick, Esc or an outside click, and returns focus to the Quests button
    - reduced motion: the text shows at once, and every sprite rests on frame 00
 6. Check the type:
    - no element renders in a font other than VT323 or Press Start 2P
