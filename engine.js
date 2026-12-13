@@ -47,17 +47,19 @@ const CH=40,SY=[234,318,402];          // chip height, chip centre per slot (44 
 // Every card insets its chips by PAD on both sides, so the processes sit centred in their host. An
 // inset that faces a cable carries a lane down its middle; 26 is the least that keeps a lane's three
 // parallel wires clear of both the chips' docking squares and the card's outline. Card widths follow
-// the widest chip text: Kali's "127.0.0.1:9050 SOCKS" needs 210, jump01's 178, ws01's 166.
+// the widest chip text: kali's "127.0.0.1:9050 SOCKS" needs 210, jump01's 178, ws01's 166.
 const PAD=26;
 const card=(x,w,sides,o)=>({x,w,c0:x+PAD,c1:x+w-PAD,lane:Object.fromEntries(sides.map(s=>[s,s==='L'?x+PAD/2:x+w-PAD/2])),...o});
 const HOST={
- A:card(25,262,['R'],{name:'Kali',lines:['attack host','eth0 203.0.113.10']}),
- P:card(407,230,['L','R'],{name:'jump01',lines:['dual-homed pivot','eth0 198.51.100.20','eth1 10.40.10.5']}),
- W:card(757,218,['L'],{name:'ws01',lines:['Windows target','eth0 10.40.10.30']})};
+// Every card reads the same way: the hostname, as in its shell prompt, then "role · OS family", then its NICs.
+ A:card(25,262,['R'],{name:'kali',lines:['attacker · Linux','eth0 203.0.113.10']}),
+ P:card(407,230,['L','R'],{name:'jump01',lines:['pivot · Linux','eth0 198.51.100.20','eth1 10.40.10.5']}),
+ W:card(757,218,['L'],{name:'ws01',lines:['target · Windows','eth0 10.40.10.30']})};
 const right=k=>HOST[k].x+HOST[k].w;
 const NIC={Ae:{h:'A',x:right('A'),n:'eth0',s:'R'},Pl:{h:'P',x:HOST.P.x,n:'eth0',s:'L'},Pr:{h:'P',x:right('P'),n:'eth1',s:'R'},We:{h:'W',x:HOST.W.x,n:'eth0',s:'L'}};
 // The two zones frame the cards with equal margins; they meet under the middle of the dual-homed pivot.
-const ZONE={l:HOST.A.x-14,r:right('W')+14,mid:HOST.P.x+HOST.P.w/2,y:38,h:430};
+// Cards and zone tags sit 10 units inside the dashes on every side: 2 (half a card outline) + 10 + 2 (half a dash) = 14.
+const ZONE={l:HOST.A.x-14,r:right('W')+14,mid:HOST.P.x+HOST.P.w/2,y:38,h:CARD.y+CARD.h+14-38};
 const LINKS=[['Ae','Pl'],['Pr','We']],ORD={A:0,P:1,W:2};
 const TOP={At:'A',Wt:'W'};             // lane tops: where a "no route" attempt leaves a host
 const LANE_OFF={tun:0,loc:-5,new:5,data:0};    // keeps parallel wires in one lane apart
@@ -65,7 +67,7 @@ const HUB_OFF={tun:0,loc:-24,new:24,data:0};   // same for links between chips o
 const ARC=[[HOST.A.lane.R,CARD.y],[(HOST.A.lane.R+HOST.W.lane.L)/2,10],[HOST.W.lane.L,CARD.y]];
 const qb=t=>[0,1].map(d=>(1-t)**2*ARC[0][d]+2*t*(1-t)*ARC[1][d]+t*t*ARC[2][d]);
 const ARCP={xA:[.06,.14,.22,.3,.38].map(qb),xW:[.94,.86,.78,.7,.62].map(qb)};
-const KN={tun:'Tunnel',loc:'On Kali',new:'Pivot side'};
+const KN={tun:'Tunnel',loc:'On kali',new:'Pivot side'};
 const KINDS=['tun','loc','new','data'];
 
 /* ---- Scene state ---- */
@@ -221,20 +223,40 @@ function padInk(el,o){el.style.padding='0';const k=inkOf(el),lh=parseFloat(getCo
  const[pl,pr]=o.w?[onDev((o.w-k.r-k.l)/2),0]:sides(k,px);el.style.padding=`${pt}px ${pr}px ${H-lh-pt}px ${pl}px`}
 
 /* ---- Static world: zones, host cards, cables (the physical links), ports ---- */
+// A zone's outline is drawn as 4-unit pixel dashes, not an SVG dash pattern: a pattern runs on around the
+// corners, so each side ends wherever it happens to fall. Here every corner is a solid L with 12-unit arms,
+// and each side spreads whole dashes evenly between its corners. The two zones' facing sides have the same
+// length, so their dashes line up across the boundary.
+const DASH=12,DGAP=8;
+// Dashes along one side, from outer corner a to outer corner b. cut trims the corner square off the
+// first and last dash, for the sides whose corners the other two sides already draw.
+function dashes(a,b,cut=0){const L=b-a,n=Math.max(2,Math.round((L+DGAP)/(DASH+DGAP))),step=(L-DASH)/(n-1);
+ return Array.from({length:n},(_,j)=>{const s=j===n-1?b-DASH:Math.round(a+j*step);return[j?s:s+cut,j===n-1?b-cut:s+DASH]})}
+function zoneOutline(x0,y0,x1,y1,c){let r='';
+ for(const y of[y0,y1])for(const[s,e]of dashes(x0-2,x1+2))r+=`<rect x="${s}" y="${y-2}" width="${e-s}" height="4"/>`;
+ for(const x of[x0,x1])for(const[s,e]of dashes(y0-2,y1+2,4))r+=`<rect x="${x-2}" y="${s}" width="4" height="${e-s}"/>`;
+ return`<g class="zd ${c}">${r}</g>`}
+// Every tag on the map (zone names, NO ROUTE, the tunnel label, packet labels) is 17 px text with TAGP units of
+// space on every side, so they share one plate height.
+const TAGP=5;
 function drawLab(){
  let h='',l='';
  const Z=ZONE;
- $('zones').innerHTML=`<rect class="zone z1" x="${Z.l}" y="${Z.y}" width="${Z.mid-3-Z.l}" height="${Z.h}"/><rect class="zone z2" x="${Z.mid+3}" y="${Z.y}" width="${Z.r-Z.mid-3}" height="${Z.h}"/>`+
+ $('zones').innerHTML=[[Z.l,Z.mid-3,'z1'],[Z.mid+3,Z.r,'z2']].map(([x0,x1,c])=>
+  `<rect class="zone ${c}" x="${x0}" y="${Z.y}" width="${x1-x0}" height="${Z.h}"/>`+zoneOutline(x0,Z.y,x1,Z.y+Z.h,c)).join('')+
   [['start','Reachable from you'],['end','Internal 10.40.8.0/22']].map(([a,t])=>`<g class="zp" data-a="${a}"><rect/><text>${t.toUpperCase()}</text></g>`).join('');
- // Each zone's name sits 8 units inside the frame's inner edge, down and across alike (the frame is 4 wide, centred on its edge).
- $('zones').querySelectorAll('.zp').forEach(g=>{const a=g.dataset.a;fitTag(g,{p:6,x:a==='start'?Z.l+10:Z.r-10,y:Z.y+10,a})});
+ // Each zone's name sits 10 units inside the dashes, down and across alike, as the cards do.
+ $('zones').querySelectorAll('.zp').forEach(g=>{const a=g.dataset.a;fitTag(g,{p:TAGP,x:a==='start'?Z.l+12:Z.r-12,y:Z.y+12,a})});
  for(const[k,H]of Object.entries(HOST)){const{x,w}=H,y=CARD.y,tx=x+94;
   // The art is centred in the icon box: the header's inside (below the card's outline, above its
   // divider), left of the text.
   const IS=86,sc=IS/320,ix=Math.round(x+(2+tx-x)/2-ART[k][0]*sc),iy=Math.round(y+(CARD.hd+1)/2-ART[k][1]*sc);
+  // The text block, from the name's capitals to the last line's baseline, is centred in the header too.
+  // VT323's capitals are 9/16 em tall; the name is 26 px, the lines 20 and then 16 apart.
+  const blk=26*9/16+20+16*(H.lines.length-1),b0=Math.round(y+(CARD.hd+1)/2-blk/2+26*9/16);
   h+=`<g class="dev" id="dev${k}"><rect class="card" x="${x}" y="${y}" width="${w}" height="${CARD.h}"/><rect class="hd" x="${x+2}" y="${y+2}" width="${w-4}" height="${CARD.hd-2}"/><rect class="hdl" x="${x}" y="${y+CARD.hd-1}" width="${w}" height="4"/>`+
    `<image id="spr${k}" data-spr="${DEV[k]}/idle" href="${src(DEV[k]+'/idle',0)}" x="${ix}" y="${iy}" width="${IS}" height="${IS}"/>`+
-   `<text class="hn" x="${tx}" y="${y+32}">${H.name}</text>`+H.lines.map((t,j)=>`<text class="ip" x="${tx}" y="${y+52+j*16}">${t}</text>`).join('')+'</g>'}
+   `<text class="hn" x="${tx}" y="${b0}">${H.name}</text>`+H.lines.map((t,j)=>`<text class="ip" x="${tx}" y="${b0+20+j*16}">${t}</text>`).join('')+'</g>'}
  // Cables are the physical links, drawn quiet; the connections on top of them carry the colour.
  LINKS.forEach(([a,b],li)=>{const xa=NIC[a].x,xb=NIC[b].x;
   h+=`<rect class="cab" data-link="${li}" x="${xa}" y="${CY-2}" width="${xb-xa}" height="4"/>`;
@@ -244,7 +266,7 @@ function drawLab(){
  // "No route": a run of red pixels along the arc
  let r='';const N=56;for(let j=0;j<=N;j++){const[x,y]=qb(j/N);r+=`<rect x="${Math.round(x-2)}" y="${Math.round(y-2)}" width="4" height="4"/>`}
  $('blk').innerHTML=r+`<g class="nr"><rect/><text>NO ROUTE</text></g>`;
- fitTag($('blk').querySelector('.nr'),{p:5,x:ARC[1][0],y:27,a:'middle'});
+ fitTag($('blk').querySelector('.nr'),{p:TAGP,x:ARC[1][0],y:27,a:'middle'});
 }
 // Device sprites follow the traffic: receive, transmit, idle, or disconnected when the scene greys the host out.
 function devStates(sc,ds){for(const k of Object.keys(HOST))setSpr($('spr'+k),`${DEV[k]}/${sc.dimW&&k==='W'?'disconnected':ds[k]}`)}
@@ -260,7 +282,8 @@ function drawChips(sc,st,step){
   if(c.sk){s+=`<text class="cn" x="${tx}" y="${cy-4}">${esc(c.t)}</text>`;
    s+=c.l?`<g class="tag" data-x="${tx}" data-y="${cy+2}"><rect/><text>LISTEN</text></g><text class="ct" y="${cy+13}">${esc(c.sk)}</text>`:`<text class="ct" x="${tx}" y="${cy+13}">${esc(c.sk)}</text>`}
   else s+=`<text class="cn" x="${tx}" y="${cy+5}">${esc(c.t)}</text>`;
-  if(c.n)s+=`<text class="cnote" x="${x+4}" y="${cy+CH/2+16}">${esc(c.n)}</text>`;
+  // A note under a chip starts at the chip's outer edge.
+  if(c.n)s+=`<text class="cnote" x="${x-2}" y="${cy+CH/2+16}">${esc(c.n)}</text>`;
   return s+'</g>'}).join('');
  // A LISTEN tag is fitted to its text once it is in the page, and the socket follows it.
  $('chips').querySelectorAll('.tag').forEach(g=>{const f=fitTag(g,{p:3,x:+g.dataset.x,y:+g.dataset.y});g.nextElementSibling.setAttribute('x',f.x+f.w+6)});
@@ -275,13 +298,15 @@ function drawWires(sc,st){
   if(k==='tun'){const xs=pts.filter(p=>p[1]===CY).map(p=>p[0]);
    // The tunnel is labelled above each cable it rides.
    LINKS.forEach(([na,nb],li)=>{if(!xs.includes(NIC[na].x)||!xs.includes(NIC[nb].x))return;live.add(li);
-    h+=`<g class="tunl" data-x="${(NIC[na].x+NIC[nb].x)/2}"><rect/><text>${esc(sc.tl)}</text></g>`});
+    h+=`<g class="tunl" data-gap="${NIC[na].x},${NIC[nb].x}"><rect/><text>${esc(sc.tl)}</text></g>`});
    h+=`<polyline class="tb" points="${P}"/><polyline class="tf" points="${P}"/>`}
   else h+=`<polyline class="wire" points="${P}"/>`;
   for(const p of[pts[0],pts[pts.length-1]])e+=`<rect class="k-${k}" x="${Math.round(p[0]-4)}" y="${Math.round(p[1]-4)}" width="8" height="8"/>`;
   h+=`<g class="wn" data-x="${m[0]}" data-y="${Math.round(m[1])-8}"><rect/><text>${j+1}</text></g></g>`});
  $('wires').innerHTML=h;$('ends').innerHTML=e;
- $('wires').querySelectorAll('.tunl').forEach(g=>fitTag(g,{p:4,x:+g.dataset.x,y:CY-42,a:'middle'}));
+ $('wires').querySelectorAll('.tunl').forEach(g=>{const[a,b]=g.dataset.gap.split(',').map(Number),f=fitTag(g,{p:TAGP,x:(a+b)/2,y:CY-44,a:'middle'});
+  // The label must keep 8 units clear of both cards (the left card's shadow takes 8).
+  if(f.x<a+8||f.x+f.w>b-8)console.error(`${sc.id}: tunnel label "${sc.tl}" is ${f.w} wide; it must keep 8 clear of the cards in the ${b-a} gap`)});
  $('wires').querySelectorAll('.wn').forEach(g=>fitTag(g,{x:+g.dataset.x,y:+g.dataset.y,a:'middle',w:17,h:17}));
  document.querySelectorAll('#hosts .cab').forEach(el=>el.classList.toggle('live',live.has(+el.dataset.link)));
 }
@@ -307,12 +332,12 @@ function play(fl){
   const dur=Math.max(750,L/SP*1000),start=f.par?ps:t;ps=start;t=Math.max(t,start+dur+GAP);
   const tr=document.createElementNS(NS,'polyline');tr.setAttribute('points',pts.join(' '));tr.setAttribute('class','tr k-'+f.k);
   tr.style.strokeDasharray=L;tr.style.strokeDashoffset=L;tr.style.opacity=0;trl.appendChild(tr);
-  const up=f.par||(RM&&idx%2),ly=up?-41:17,pk=document.createElementNS(NS,'g'),c=PKC[f.k];pk.setAttribute('class','pk k-'+f.k);
+  const up=f.par||(RM&&idx%2),ly=up?-43:17,pk=document.createElementNS(NS,'g'),c=PKC[f.k];pk.setAttribute('class','pk k-'+f.k);
   pk.innerHTML=`<g class="lbl"><rect/><rect class="kb" width="4"/><text></text></g>`+
    `<image data-spr="packets/${c}" href="${src('packets/'+c,0)}" x="-21" y="-21" width="42" height="42"/>`;
   const tx=pk.querySelector('text');tx.textContent=f.t;pk.style.opacity=0;g.appendChild(pk);
   // The label's text is centred in the space after its colour bar.
-  const lb=fitTag(pk.querySelector('.lbl'),{p:4,x:0,y:ly,a:'middle',lead:4}),kb=pk.querySelector('.kb');
+  const lb=fitTag(pk.querySelector('.lbl'),{p:TAGP,x:0,y:ly,a:'middle',lead:4}),kb=pk.querySelector('.kb');
   kb.setAttribute('x',lb.x);kb.setAttribute('y',ly);kb.setAttribute('height',lb.h);
   const rmP=n===1?.5:.25+.5*idx/n;
   return{pts,seg,L,dur,st:start,f,tr,pk,marks,ev:false,ar:false,rmP,cx:0,cy:0,dh:f.x?null:hostOf(sc,nodes[nodes.length-1]),
@@ -371,7 +396,7 @@ function say(html){cancelAnimationFrame(tw);const g=$('sx'),t=$('sxt'),d=$('dlg'
 // largest step, so the controls never move. Each step is laid in and measured (layout only, nothing
 // paints), then the current step goes back.
 function fitDialog(){const sc=SC[si],cur=sc&&sc.steps[i];if(!cur)return;
- const D=$('dlg'),L=$('lead'),fill=st=>{$('sh').textContent=st.h;$('sx').innerHTML=st.x;showCmd(st.cmd)};
+ const D=$('dlg'),L=$('lead'),fill=st=>{$('sh').innerHTML=st.h;$('sx').innerHTML=st.x;showCmd(st.cmd)};
  $('pos').textContent=`Step ${i+1} of ${sc.steps.length}`;D.style.minHeight=L.style.minHeight='0';let hl=0;
  const hgt=e=>Math.ceil(e.getBoundingClientRect().height);for(const st of sc.steps){fill(st);hl=Math.max(hl,hgt(L))}
  L.style.minHeight=hl+'px';let hd=0;for(const st of sc.steps){fill(st);hd=Math.max(hd,hgt(D))}
@@ -393,11 +418,13 @@ function showCmd(c){$('cmd').classList.toggle('none',!c);$('cp').disabled=!c;
 /* ---- Page ---- */
 const heads=id=>[...document.querySelectorAll(`#${id} th`)].map(th=>esc(th.textContent));
 const nw=s=>esc(s).replace(/(^|\s)(-\S+)/g,'$1<span style="white-space:nowrap">$2</span>');
+// A quest title reads "what it is: the commands". Each command after the colon is marked as code.
+const ttl=s=>{const k=s.indexOf(': ');return k<0?nw(s):nw(s.slice(0,k+2))+s.slice(k+2).split(' + ').map(c=>`<code>${nw(c)}</code>`).join(' + ')};
 function render(){
  const sc=SC[si],step=sc.steps[i],st=stateAt(sc,i),n=sc.steps.length;
- $('stitle').innerHTML=nw(sc.title);$('skey').textContent=sc.key;
+ $('stitle').innerHTML=ttl(sc.title);$('skey').textContent=sc.key;
  drawChips(sc,st,step);drawWires(sc,st);$('blk').style.display=st.blk?'':'none';$('devW').classList.toggle('dim',!!sc.dimW);
- $('pos').textContent=`Step ${i+1} of ${n}`;$('sh').textContent=step.h;say(step.x);
+ $('pos').textContent=`Step ${i+1} of ${n}`;$('sh').innerHTML=step.h;say(step.x);
  showCmd(step.cmd);label($('cp'),'Copy');portrait(sc,st,step);
  $('prev').disabled=i===0;$('next').disabled=i===n-1;
  $('dots').innerHTML=sc.steps.map((_,k)=>`<button class="${k===i?'on':k<i?'past':''}" data-k="${k}" aria-label="Step ${k+1}"${k===i?' aria-current="step"':''}><span>${k+1}</span></button>`).join('');$('dots').querySelectorAll('span').forEach(trimSides);

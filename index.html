@@ -17,7 +17,7 @@
 </head><body>
 
 <header class="top"><div class="wrap topw">
-<div class="logo"><h1>Pivot Quest</h1><p class="sub">Where each connection really starts</p></div>
+<div class="logo"><h1>Pivot Quest</h1><p class="sub">Follow each packet through a pivot</p></div>
 </div></header>
 
 <main class="wrap layout" id="layout">
@@ -30,7 +30,7 @@
 <div class="qt"><h2 id="stitle"></h2><p id="skey"></p></div>
 </div>
 <div class="figw">
-<svg id="fig" viewBox="0 0 1000 480" role="img" aria-label="Simulated network: Kali attack laptop, dual-homed Linux pivot server and internal Windows desktop joined by cables, with animated packets">
+<svg id="fig" viewBox="0 0 1000 480" role="img" aria-label="Simulated network: the attacker kali, the pivot jump01 and the internal target ws01, joined by cables, with animated packets">
 <defs>
 <pattern id="gs" width="40" height="40" patternUnits="userSpaceOnUse"><rect class="t1" width="40" height="40"/><rect class="t2" width="20" height="20"/><rect class="t2" x="20" y="20" width="20" height="20"/></pattern>
 </defs>
@@ -64,29 +64,14 @@
 <h2>Every technique side by side</h2>
 <div class="scroll"><table class="stack cmp" id="cmpt"><thead><tr><th>Technique</th><th>Entry point</th><th>Tunnel opened by</th><th>Last connection made by</th><th>Receiver sees</th></tr></thead><tbody id="cmpb"></tbody></table></div>
 <h3>Rule of thumb</h3>
-<p class="rule">With -L, -D, portfwd and socks_proxy, you connect to a port on Kali, and jump01 makes the last connection. With -R and portfwd -R, the port is on jump01, and Kali makes the last connection. A tunnel carries traffic both ways once it is up, whichever side opened it. Only normal TCP connections go through these tunnels. Ping, UDP and SYN scans can't use them.</p>
-<h3>Words to know</h3>
-<dl class="gloss">
-<dt>Pivot</dt><dd>A machine you control that can reach a network you can't. jump01 has a network card on each network, which makes it a good pivot.</dd>
-<dt>Loopback</dt><dd>The address 127.0.0.1, also called localhost. It always means "this machine".</dd>
-<dt>Listen, connect</dt><dd>A server listens on a port and waits. A client connects to that port from a random port of its own.</dd>
-<dt>SYN, SYN-ACK, RST</dt><dd>The first packets of a TCP connection. The client sends SYN to ask. The server answers SYN-ACK to accept, or RST to refuse.</dd>
-<dt>Tunnel</dt><dd>One connection, SSH or a Meterpreter session, that carries other connections inside it.</dd>
-<dt>Channel</dt><dd>One lane inside a tunnel. Each forwarded connection gets its own channel.</dd>
-<dt>SOCKS proxy</dt><dd>A program that connects for you. The client tells it which host and port it wants.</dd>
-<dt>proxychains</dt><dd>Starts a program and sends each connection it opens to a SOCKS proxy. It does this with LD_PRELOAD.</dd>
-<dt>Reverse payload</dt><dd>A program that connects back to you once it runs on the target. LHOST and LPORT are the address and port it connects to.</dd>
-<dt>Handler</dt><dd>The Metasploit program, <code>exploit/multi/handler</code>, that waits for a payload to connect.</dd>
-<dt>Meterpreter, TLV</dt><dd>Metasploit's agent on a machine you control. msfconsole talks to it over one connection, the session, in messages called TLVs (type, length, value).</dd>
-<dt>Raw packets</dt><dd>Packets a program builds itself, as nmap <code>-sS</code> and ping do. proxychains only catches normal connections, so it can't send these through a proxy.</dd>
-</dl>
+<p class="rule">With <code>-L</code>, <code>-D</code>, <code>portfwd</code> and <code>socks_proxy</code>, you connect to a port on kali, and jump01 makes the last connection. With <code>-R</code> and <code>portfwd -R</code>, the port is on jump01, and kali makes the last connection. A tunnel carries traffic both ways once it is up, whichever side opened it. Only normal TCP connections go through these tunnels. Ping, UDP and SYN scans can't use them.</p>
 <h3>References</h3>
 <ul class="refs">
-<li><a href="https://man.openbsd.org/ssh">ssh(1)</a> and <a href="https://man.openbsd.org/sshd_config">sshd_config(5)</a>: -L, -D, -R and GatewayPorts</li>
+<li><a href="https://man.openbsd.org/ssh">ssh(1)</a> and <a href="https://man.openbsd.org/sshd_config">sshd_config(5)</a>: <code>-L</code>, <code>-D</code>, <code>-R</code> and <code>GatewayPorts</code></li>
 <li><a href="https://www.rfc-editor.org/rfc/rfc4254#section-7">RFC 4254 §7</a>: SSH forwarding channels</li>
 <li><a href="https://www.openssh.org/txt/socks4.protocol">SOCKS 4 protocol</a>: CONNECT requests</li>
-<li><a href="https://github.com/rofl0r/proxychains-ng">proxychains-ng</a>: connect() hooking</li>
-<li><a href="https://docs.metasploit.com/">Metasploit docs</a>: autoroute, socks_proxy, portfwd</li>
+<li><a href="https://github.com/rofl0r/proxychains-ng">proxychains-ng</a>: <code>connect()</code> hooking</li>
+<li><a href="https://docs.metasploit.com/">Metasploit docs</a>: <code>autoroute</code>, <code>socks_proxy</code>, <code>portfwd</code></li>
 </ul>
 <p class="legal">Only use these techniques on systems you own or are authorized to test.</p>
 </section>

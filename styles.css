@@ -34,7 +34,8 @@ img{image-rendering:pixelated}
 h1,h2,h3{font-family:var(--f-txt);font-weight:400;line-height:1.1;text-wrap:balance;margin:0}
 /* VT323 has one weight, so emphasis is a marker stroke instead of faux bold. */
 b,strong{font-weight:400;background:linear-gradient(transparent 55%,rgba(217,164,65,.45) 55%)}
-code{font:inherit;background:rgba(42,38,51,.08);padding:0 3px;overflow-wrap:anywhere}
+/* A command stays on one line when it fits one: it moves down whole, and only one wider than the line breaks inside. */
+code{display:inline-block;font:inherit;background:rgba(42,38,51,.08);padding:0 3px;overflow-wrap:anywhere}
 a{color:var(--link);text-decoration-thickness:2px;text-underline-offset:3px}a:hover{background:var(--gold-hi)}
 a:focus-visible{outline:4px dashed var(--gold-ink);outline-offset:2px}
 pre,.scroll{overflow-x:auto}
@@ -42,10 +43,11 @@ pre,.scroll{overflow-x:auto}
 
 /* ---- Pixel box: outline plus a hard drop shadow, no bevel, so all four edges read the same ---- */
 .px{box-shadow:var(--px-o),var(--lift);margin:4px}
-.pane{position:relative;background:var(--card);padding:30px 20px 18px}
+.pane{position:relative;background:var(--card);padding:30px 20px 20px}
 .pane h3{font-size:21px;line-height:23px;letter-spacing:.03em;text-transform:uppercase;margin-bottom:12px;color:var(--mute)}
-/* A name tag sits centred on the top outline of a free-standing panel. */
-.nametag{position:absolute;top:-15px;left:16px;font:12px/1 var(--f-pix);text-transform:uppercase;background:var(--ink);color:var(--card);padding:8px 10px 6px;box-shadow:0 0 0 4px var(--card)}
+/* A name tag sits centred on the top outline of a free-standing panel. padInk() gives it 8 px round its letters,
+   so at 12 px from the edge its text lines up with the panel's 20 px inset. */
+.nametag{position:absolute;top:-15px;left:12px;font:12px/1 var(--f-pix);text-transform:uppercase;background:var(--ink);color:var(--card);padding:8px 10px 6px;box-shadow:0 0 0 4px var(--card)}
 
 /* ---- Buttons: the outline, a light top-left and dark bottom-right bevel, and a drop below ---- */
 button{--b:#efe9d8;--bh:var(--hi);--bs:var(--sh);font:21px/1 var(--f-txt);color:var(--ink);background:var(--b);border:0;min-height:44px;padding:0 16px;margin:4px;cursor:pointer;
@@ -77,7 +79,7 @@ button span{display:block;text-box:trim-both cap alphabetic}
    The sidebar's name tag rises 19 px above its outline, so the page leaves room for it under the header. ---- */
 .layout{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:30px;align-items:start;padding-block:12px 48px}
 @media(min-width:1760px){
- .layout{grid-template-columns:240px minmax(0,1fr);column-gap:28px;padding-top:32px}
+ .layout{grid-template-columns:240px minmax(0,1fr);column-gap:30px;padding-top:32px}
  .qlog{grid-column:1;grid-row:1/span 3;position:sticky;top:28px}
  .layout>:not(.qlog){grid-column:2}
  .wbar .qbtn{display:none}}
@@ -86,7 +88,8 @@ button span{display:block;text-box:trim-both cap alphabetic}
  .layout.open .qlog{display:block}}
 
 /* ---- Quest log: one chapter per scene group, in scene order ---- */
-.qlog{background:var(--card);padding:30px 10px 12px}
+/* The rows pad 8 px, so their text lines up with the other panels' 20 px inset. */
+.qlog{background:var(--card);padding:30px 12px 12px}
 .qlog .grp{font-size:18px;line-height:20px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:0 8px 4px;margin-bottom:4px;border-bottom:2px solid var(--line2)}
 .qlog .chap+.chap{margin-top:14px}
 .qlog ul{list-style:none;margin:0;padding:0}
@@ -102,9 +105,10 @@ button span{display:block;text-box:trim-both cap alphabetic}
 .qlog a.done .qp{color:#2c6e38}.qlog a.done .qp::before{content:'';align-self:baseline;position:relative;bottom:1px;width:10px;height:8px;background:currentColor;
  clip-path:polygon(0 50%,20% 50%,20% 75%,40% 75%,40% 50%,60% 50%,60% 25%,80% 25%,80% 0,100% 0,100% 25%,80% 25%,80% 50%,60% 50%,60% 75%,40% 75%,40% 100%,20% 100%,20% 75%,0 75%)}
 
-/* ---- The game window: title bar, map, operator, controls. Regions meet at 4 px dividers. ---- */
+/* ---- The game window: title bar, map, operator, controls. Regions meet at 4 px dividers, and each
+   insets its content 14 px from the sides. ---- */
 .win{background:var(--card);display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "map" "dlg" "sim"}
-.wbar{grid-area:bar;display:flex;align-items:center;gap:8px 16px;padding:6px 14px 6px 10px;border-bottom:4px solid var(--ink);background:var(--card2)}
+.wbar{grid-area:bar;display:flex;align-items:center;gap:8px 16px;padding:6px 14px;border-bottom:4px solid var(--ink);background:var(--card2)}
 /* A button's 4 px drop shows on a light bar, so it counts: 2 px more margin below than above centres outline and drop together. */
 .qbtn{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;margin:2px 4px 6px}
 .qbtn[aria-expanded=true]{--b:var(--gold);--bh:var(--gold-hi);--bs:var(--gold-sh)}
@@ -134,7 +138,9 @@ button span{display:block;text-box:trim-both cap alphabetic}
 /* Unhinted metrics, so a label measures the same at every scale of the map. */
 #fig text{font-family:var(--f-txt);text-rendering:geometricPrecision}
 #fig .t1{fill:#d5ceb9}#fig .t2{fill:#d0c8b1}
-#fig .zone{stroke-width:4;stroke-dasharray:12 8}#fig .z1{fill:rgba(31,158,148,.07);stroke:rgba(21,107,100,.5)}#fig .z2{fill:rgba(200,68,63,.07);stroke:rgba(159,49,45,.5)}
+#fig .zone.z1{fill:rgba(31,158,148,.07)}#fig .zone.z2{fill:rgba(200,68,63,.07)}
+/* Zone outlines: pixel dashes drawn by zoneOutline(), with solid corners */
+#fig .zd.z1{fill:rgba(21,107,100,.5)}#fig .zd.z2{fill:rgba(159,49,45,.5)}
 #fig .zp rect{fill:var(--ink)}#fig .zp text{font-size:17px;fill:var(--card)}
 #fig .dev .card{fill:var(--card);stroke:var(--ink);stroke-width:4;filter:drop-shadow(6px 6px 0 var(--drop))}
 #fig .dev .hd{fill:var(--card2)}#fig .dev .hdl{fill:var(--ink)}
@@ -182,7 +188,7 @@ button span{display:block;text-box:trim-both cap alphabetic}
    A lead block (portrait beside the name tag, step and heading; then the text and ▼), then the
    terminal, which fills the rest of the panel. fitDialog() fixes the lead's height per quest, so the
    terminal always starts at the same place, and the panel's height, so the controls never move. */
-.dialog{grid-area:dlg;display:flex;flex-direction:column;gap:12px;background:var(--card);padding:14px 18px 14px}
+.dialog{grid-area:dlg;display:flex;flex-direction:column;gap:12px;background:var(--card);padding:14px}
 .lead{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"por hd" "say say";column-gap:16px;align-content:start}
 .portrait{grid-area:por;position:relative;width:64px;height:80px;overflow:hidden;margin:4px;background:linear-gradient(#c3ccce 0 40%,#cfd3cb 40% 72%,#c4b998 72% 100%);box-shadow:var(--px-o)}
 .portrait img{position:absolute;width:104px;height:104px;left:-20px;top:-14px}
@@ -192,31 +198,32 @@ button span{display:block;text-box:trim-both cap alphabetic}
 .pos{display:flex;align-items:center;gap:12px;font-size:19px;line-height:27px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
 .dialog .nametag{position:static;box-shadow:none;padding:6px 8px 5px}
 #sh{font-size:28px;line-height:31px}
-/* The ▼ sits in the bottom-right corner of the text, which keeps clear of it. */
+/* The ▼ sits in the bottom-right corner of the text, which keeps clear of it; its right edge lines up with the terminal's. */
 .say{grid-area:say;position:relative;margin-top:8px;padding-right:34px}#sx,.typed{margin:0;font-size:21px;line-height:27px}
 .typed{position:absolute;inset:0 34px 0 0}.typed code:empty{display:none}
 #sx.ghost,#sx.ghost *{color:transparent;background:none}
-.more{position:absolute;right:-8px;bottom:-4px;width:40px;height:32px;min-height:0;padding:0;background:none;box-shadow:none;margin:0}
-.more::before{content:'';position:absolute;inset:8px 13px;background:var(--ink);opacity:.3;
+.more{position:absolute;right:-9px;bottom:-4px;width:32px;height:32px;min-height:0;padding:0;background:none;box-shadow:none;margin:0}
+.more::before{content:'';position:absolute;inset:8px 9px;background:var(--ink);opacity:.3;
  clip-path:polygon(0 0,100% 0,100% 25%,83% 25%,83% 50%,67% 50%,67% 75%,33% 75%,33% 50%,17% 50%,17% 25%,0 25%)}
 .dialog.ready .more::before{opacity:1;animation:blink 1s step-end infinite}
 .more:hover,.more:active:not(:disabled){background:var(--gold-hi);box-shadow:none;transform:none}
 .more:disabled{opacity:1}.dialog.ready .more:disabled::before{opacity:.15;animation:none}
-/* The terminal: always docked, a title bar with Copy, then one row per command line. */
+/* The terminal: always docked, a title bar with Copy, then one row per command line. The label and Copy keep
+   14 px from the sides: Copy's outline and drop vanish on the dark bar, so its face is what lines up. */
 .cmd{flex:1 0 auto;margin:4px;background:var(--term);color:var(--term-ink);box-shadow:var(--px-o);display:flex;flex-direction:column}
-.cbar{display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 12px;background:#26302d;font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:#93aaa2}
-.cbar button{min-height:24px;margin:6px 8px;padding:0 12px;font-size:18px}
+.cbar{display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#26302d;font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:#93aaa2}
+.cbar button{min-height:24px;margin:6px 0;padding:0 12px;font-size:18px}
 .cmd pre{margin:0;padding:8px 14px 10px;flex:1;font:21px/23px var(--f-txt);display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 1ch;align-content:start;align-items:baseline;white-space:pre-wrap;overflow-wrap:anywhere}
 .cmd .pr{color:#8fd1a7;user-select:none;white-space:nowrap}
 .cmd .tk{display:inline-block;max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap}
 .cmd .cmt{color:#93aaa2;margin-left:1ch}
 .cmd .nil{color:#93aaa2}
 .cmd.none .cbar button{visibility:hidden}
-@media(max-width:600px){.dialog{padding:16px 14px}#sh{font-size:25px;line-height:29px}#sx,.typed{font-size:21px}.cmd pre{font-size:19px}}
+@media(max-width:600px){#sh{font-size:25px;line-height:29px}#sx,.typed{font-size:21px}.cmd pre{font-size:19px}}
 
 /* ---- Controls: back, Autoplay, Next (the main action), the steps; at the far end the step's
    clock and Replay step, which reruns the step's packets. No button changes size or position. ---- */
-.sim{grid-area:sim;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 12px 10px;border-top:4px solid var(--ink);background:var(--card2)}
+.sim{grid-area:sim;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 14px 10px;border-top:4px solid var(--ink);background:var(--card2)}
 .sim button{min-width:48px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 #auto .i-pause,#auto.on .i-play{display:none}#auto.on .i-pause{display:inline}
 /* Autoplay latches down while it runs, in place, with a pause icon; its label stays, so its width does too. */
@@ -231,8 +238,11 @@ button span{display:block;text-box:trim-both cap alphabetic}
 @media(max-width:600px){.dots{order:3;flex-basis:100%;margin-left:0}.rerun{order:4}}
 
 /* ---- Connection table, event list ---- */
-.cap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:30px clamp(20px,2.5vw,34px);align-items:start}
-@media(max-width:1100px){.cap{grid-template-columns:minmax(0,1fr)}}
+.cap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:30px;align-items:start}
+/* Below 1200 px the panels stack, as the operator does: side by side, the tables would spill out. */
+@media(max-width:1199.98px){.cap{grid-template-columns:minmax(0,1fr)}}
+/* Header labels stay on one line, so a header row keeps one height. Narrower, they may wrap rather than scroll. */
+@media(min-width:1000px){th{white-space:nowrap}}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:20px;line-height:24px}
 th{text-align:left;font-size:18px;line-height:22px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);background:var(--card2);border-bottom:4px solid var(--ink);padding:6px 8px}
 td{border-bottom:2px solid var(--line2);padding:7px 8px;vertical-align:top}
@@ -251,10 +261,7 @@ td code{background:none;padding:0;white-space:nowrap}
 .comp h3{font-size:22px;line-height:24px;letter-spacing:.04em;text-transform:uppercase;margin:26px 0 8px;color:var(--ink)}
 .cmp td:first-child{white-space:nowrap}
 .rule{max-width:80ch;margin:0}
-.gloss{display:grid;grid-template-columns:max-content minmax(0,1fr);margin:0;max-width:110ch}
-.gloss dt,.gloss dd{margin:0;padding:5px 0;border-bottom:2px solid var(--line2)}
-.gloss dt{padding-right:18px}.gloss dt::before{content:'';display:inline-block;width:8px;height:8px;background:var(--teal);box-shadow:0 0 0 2px var(--ink);margin:0 12px 0 2px;vertical-align:.12em}
-@media(max-width:600px){.gloss{grid-template-columns:minmax(0,1fr)}.gloss dt{border:0;padding-bottom:0}.cmp td:first-child{white-space:normal}}
+@media(max-width:600px){.cmp td:first-child{white-space:normal}}
 .refs{list-style:none;margin:0;padding:0}
 .refs li{padding-left:22px;position:relative;margin:4px 0}
 .refs li::before{content:'';position:absolute;left:2px;top:.45em;width:8px;height:8px;background:var(--teal);box-shadow:0 0 0 2px var(--ink)}
