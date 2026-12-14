@@ -91,6 +91,7 @@ Anchors are usually just chip ids, such as `['a1','a2','p1','w1']`. The router i
 - **`route()` and `expand()`.**
   - Paths to another host leave a chip from its side, run along a lane inside the card to the cable, and go out through the port.
   - Two chips on one host are joined by a short vertical link through the gap between them.
+  - A data flight rides the connections it crosses: each hop takes the offsets of the Links row joining its two chips, and a hop with no row (two roles of one process) runs down the middle. `routeFlight()` routes every flight.
   - Wires and trails sit under the chips. Their ends are trimmed to the chip edges, so packets dock at the process.
   - The receiving chip flashes when a packet arrives or passes through.
   - Device sprites follow the traffic. The host that holds a packet's destination shows `receive`, any other host the packet is inside shows `transmit`, and `dimW` shows the target as `disconnected`.

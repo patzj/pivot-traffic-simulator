@@ -115,6 +115,16 @@ function route(sc,nodes,k){
  const cum=[0];for(let j=1;j<out.length;j++)cum.push(cum[j-1]+Math.hypot(out[j][0]-out[j-1][0],out[j][1]-out[j-1][1]));
  const marks=nodes.slice(1,-1).filter(q=>isChip(sc,q)).map(q=>{const h=hub(q),j=out.findIndex(p=>Math.abs(p[0]-h[0])<.01&&Math.abs(p[1]-h[1])<.01);return{q,d:j<0?Infinity:cum[j]}});
  return{pts:out,marks}}
+// A data flight rides the connections it crosses: each hop takes the offsets of the Links row that
+// joins its two chips, and a hop with no row (two roles of one process) runs down the middle. The
+// pieces meet under the chip they pass through, which flashes when the packet docks there.
+function routeFlight(sc,st,f){const nodes=expand(sc,f.p);if(f.k!=='data')return{nodes,...route(sc,nodes,f.k)};
+ const kindOf=(a,b)=>{for(const r of st.led.values()){const e=r[5];if(Array.isArray(e)&&(e[0]===a&&e[1]===b||e[0]===b&&e[1]===a))return r[1]}return'data'};
+ const pts=[],marks=[];
+ for(let j=1;j<f.p.length;j++){const a=f.p[j-1],b=f.p[j],r=route(sc,expand(sc,[a,b]),kindOf(a,b));
+  if(pts.length&&isChip(sc,a))marks.push({q:a,d:lens(pts).L});
+  for(const q of r.pts){const l=pts[pts.length-1];if(!l||Math.abs(l[0]-q[0])>.01||Math.abs(l[1]-q[1])>.01)pts.push(q)}}
+ return{nodes,pts,marks}}
 const rectOf=(sc,q)=>{const c=sc.chips[q],h=HOST[c.h];return[h.c0,SY[c.s]-CH/2,h.c1,SY[c.s]+CH/2]};
 const inRect=(p,r)=>p[0]>=r[0]-.01&&p[0]<=r[2]+.01&&p[1]>=r[1]-.01&&p[1]<=r[3]+.01;
 // Drop the leading points that sit inside rect r and start the path where it crosses r's edge.
@@ -337,7 +347,7 @@ function play(fl){
  const ev=$('ev'),EH=heads('evt');ev.innerHTML='<tr><td colspan="5" class="empty">No events in this step</td></tr>';let evn=0,last='';
  let t=0,ps=0;const SP=230,GAP=220,n=(fl||[]).length;
  const it=(fl||[]).map((f,idx)=>{
-  const nodes=expand(sc,f.p),{pts,marks}=route(sc,nodes,f.k),{seg,L}=lens(pts);
+  const{nodes,pts,marks}=routeFlight(sc,st,f),{seg,L}=lens(pts);
   const dur=Math.max(750,L/SP*1000),start=f.par?ps:t;ps=start;t=Math.max(t,start+dur+GAP);
   const tr=document.createElementNS(NS,'polyline');tr.setAttribute('points',pts.join(' '));tr.setAttribute('class','tr k-'+f.k);
   tr.style.strokeDasharray=L;tr.style.strokeDashoffset=L;tr.style.opacity=0;trl.appendChild(tr);
@@ -371,7 +381,7 @@ function play(fl){
   for(const o of it){const p0=(e-o.st)/o.dur;if(p0<0)continue;if(!o.ev){o.ev=true;addEv(o)}const p=Math.min(1,p0),pe=RM?o.rmP:ease(p);
    const[x,y]=at(o,pe);o.cx=x;o.cy=y;o.pk.setAttribute('transform',`translate(${sn(x)},${sn(y)})`);
    const after=e-o.st-o.dur;
-   o.tr.style.opacity=RM||after<=0?1:Math.max(TRAIL,1-after/900);o.tr.style.strokeDashoffset=o.L*(1-p);
+   o.tr.style.opacity=RM||after<=0?1:Math.max(TRAIL,1-after/900);o.tr.style.strokeDashoffset=o.L*(1-(RM?1:pe)); // the line's head stays under the packet
    o.pk.style.opacity=RM?(o.f.x?0:1):(after<=0?1:Math.max(0,1-after/650));
    for(const m of o.marks)if(!m.done&&pe*o.L>=m.d-.5){m.done=1;flash(m.q,o.f.k)}
    if(p===1&&!o.ar){o.ar=true;arrive(o)}
