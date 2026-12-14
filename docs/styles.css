@@ -178,7 +178,7 @@ button span{display:block;text-box:trim-both cap alphabetic}
 #fig .cnote{font-size:17px;fill:#156b64}
 
 /* ---- SVG: packets in flight ---- */
-#fig .tr{fill:none;stroke:var(--k);stroke-width:3;stroke-opacity:.5;stroke-linejoin:miter}
+#fig .tr{fill:none;stroke:var(--k);stroke-width:4;stroke-opacity:.5;stroke-linejoin:miter}
 #fig .lbl rect{fill:var(--ink)}#fig .lbl .kb{fill:var(--k)}#fig .lbl text{font-size:17px;fill:var(--slot)}
 #fig .burst rect{fill:var(--k);animation:burst .5s steps(4) forwards}
 #fig .burst rect:nth-child(1){--dx:-18px;--dy:-18px}#fig .burst rect:nth-child(2){--dx:18px;--dy:-18px}

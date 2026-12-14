@@ -325,12 +325,16 @@ function ty(f,sc){if(f.y)return f.y;const t=f.t;if(/ICMP|echo/.test(t))return'IC
 /* ---- Animation ---- */
 let si=0,i=0,raf=0,auto=false,timer=0;
 const sn=v=>Math.round(v/2)*2;         // packets move on a 2-unit grid, for chunkier motion
+const TRAIL=.4;                         // a trail fades to this and stays until the step changes
 function flash(q,k){const g=$('chips').querySelector(`[data-c="${q}"]`);if(!g||RM)return;
  g.setAttribute('class',g.getAttribute('class').replace(/\s*(k-\w+|rx)/g,'')+' k-'+k);void g.getBoundingClientRect();g.classList.add('rx')}
+const idle={A:'idle',P:'idle',W:'idle'};
+// A step's packets wait for its text: until then the map, the clock and the event list are reset.
+function clear(){cancelAnimationFrame(raf);clearTimeout(timer);$('pk').textContent='';$('trails').textContent='';$('clock').textContent='0.000 s';
+ $('ev').innerHTML='<tr><td colspan="5" class="empty">No events yet</td></tr>';devStates(SC[si],idle)}
 function play(fl){
- cancelAnimationFrame(raf);clearTimeout(timer);const g=$('pk'),trl=$('trails');g.textContent='';trl.textContent='';const sc=SC[si],st=stateAt(sc,i);
- const ev=$('ev'),EH=heads('evt');ev.innerHTML='<tr><td colspan="5" class="empty">No events in this step</td></tr>';let evn=0;
- const idle={A:'idle',P:'idle',W:'idle'};devStates(sc,idle);let last='';
+ clear();const g=$('pk'),trl=$('trails'),sc=SC[si],st=stateAt(sc,i);
+ const ev=$('ev'),EH=heads('evt');ev.innerHTML='<tr><td colspan="5" class="empty">No events in this step</td></tr>';let evn=0,last='';
  let t=0,ps=0;const SP=230,GAP=220,n=(fl||[]).length;
  const it=(fl||[]).map((f,idx)=>{
   const nodes=expand(sc,f.p),{pts,marks}=route(sc,nodes,f.k),{seg,L}=lens(pts);
@@ -347,7 +351,8 @@ function play(fl){
   const rmP=n===1?.5:.25+.5*idx/n;
   return{pts,seg,L,dur,st:start,f,tr,pk,marks,ev:false,ar:false,rmP,cx:0,cy:0,dh:f.x?null:hostOf(sc,nodes[nodes.length-1]),
    from:dev(sc,st,nodes[0]),to:f.x?'dropped':dev(sc,st,nodes[nodes.length-1]),ty:ty(f,sc)}});
- const total=t,t0=performance.now();
+ // The clock starts on the first frame drawn while the page is visible, so a background tab doesn't play the step unseen.
+ const total=t;let t0=null;
  const at=(o,p)=>{let d=p*o.L;for(let j=0;j<o.seg.length;j++){if(d<=o.seg[j]||j===o.seg.length-1){const r=o.seg[j]?Math.min(1,d/o.seg[j]):1,a=o.pts[j],b=o.pts[j+1];return[a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r]}d-=o.seg[j]}return o.pts[0]};
  const ease=p=>p<.5?2*p*p:1-((-2*p+2)**2)/2;
  const addEv=o=>{if(!evn)ev.innerHTML='';evn++;const r=document.createElement('tr');
@@ -361,12 +366,12 @@ function play(fl){
   else{const q=o.f.p[o.f.p.length-1];if(isChip(sc,q))flash(q,o.f.k);
    if(!RM){const b=document.createElementNS(NS,'g');b.setAttribute('class','burst k-'+o.f.k);b.setAttribute('transform',`translate(${ex},${ey})`);
     b.innerHTML='<rect x="-3" y="-3" width="6" height="6"/>'.repeat(4);g.appendChild(b)}}};// styles.css sends each to a corner
- const loop=now=>{const e=RM?1e9:now-t0;$('clock').textContent=(Math.min(e,total)/1000).toFixed(3)+' s';
+ const loop=now=>{if(document.hidden){raf=requestAnimationFrame(loop);return}t0??=now;const e=RM?1e9:now-t0;$('clock').textContent=(Math.min(e,total)/1000).toFixed(3)+' s';
   const ds={...idle};
   for(const o of it){const p0=(e-o.st)/o.dur;if(p0<0)continue;if(!o.ev){o.ev=true;addEv(o)}const p=Math.min(1,p0),pe=RM?o.rmP:ease(p);
    const[x,y]=at(o,pe);o.cx=x;o.cy=y;o.pk.setAttribute('transform',`translate(${sn(x)},${sn(y)})`);
    const after=e-o.st-o.dur;
-   o.tr.style.opacity=RM||after<=0?1:Math.max(0,1-after/900);o.tr.style.strokeDashoffset=o.L*(1-p);
+   o.tr.style.opacity=RM||after<=0?1:Math.max(TRAIL,1-after/900);o.tr.style.strokeDashoffset=o.L*(1-p);
    o.pk.style.opacity=RM?(o.f.x?0:1):(after<=0?1:Math.max(0,1-after/650));
    for(const m of o.marks)if(!m.done&&pe*o.L>=m.d-.5){m.done=1;flash(m.q,o.f.k)}
    if(p===1&&!o.ar){o.ar=true;arrive(o)}
@@ -387,13 +392,15 @@ function portrait(sc,st,step){const was=i>0&&stateAt(sc,i-1).tun,a=st.tun&&!was?
  setSpr($('por'),'main-character/'+a,a==='connect_cable')}
 // Typewriter: #sx holds the full text (transparent while typing, so the box keeps its size and
 // screen readers get it whole); #sxt types a copy over it. A click, or the ▼ button, finishes it.
+// When the text is done, after() runs: the step's packets play once you have read what they do.
+// Typing starts on the first frame drawn while the page is visible.
 const CPS=70;let tw=0,typing=null;
-function say(html){cancelAnimationFrame(tw);const g=$('sx'),t=$('sxt'),d=$('dlg');g.innerHTML=html;t.textContent='';d.classList.remove('ready');
- const fin=()=>{cancelAnimationFrame(tw);typing=null;g.classList.remove('ghost');t.textContent='';d.classList.add('ready');more()};
+function say(html,after){cancelAnimationFrame(tw);const g=$('sx'),t=$('sxt'),d=$('dlg');g.innerHTML=html;t.textContent='';d.classList.remove('ready');
+ const fin=()=>{cancelAnimationFrame(tw);typing=null;g.classList.remove('ghost');t.textContent='';d.classList.add('ready');more();if(after)after()};
  if(RM)return fin();
  g.classList.add('ghost');t.innerHTML=html;const nodes=[],w=document.createTreeWalker(t,NodeFilter.SHOW_TEXT);while(w.nextNode())nodes.push([w.currentNode,w.currentNode.data]);
- const total=nodes.reduce((s,[,x])=>s+x.length,0),t0=performance.now();nodes.forEach(([nd])=>{nd.data=''});
- const step=now=>{let c=Math.floor((now-t0)*CPS/1000);if(c>=total)return fin();
+ const total=nodes.reduce((s,[,x])=>s+x.length,0);let t0=null;nodes.forEach(([nd])=>{nd.data=''});
+ const step=now=>{if(document.hidden){tw=requestAnimationFrame(step);return}t0??=now;let c=Math.floor((now-t0)*CPS/1000);if(c>=total)return fin();
   for(const[nd,x]of nodes){const k=Math.min(c,x.length);if(nd.data.length!==k)nd.data=x.slice(0,k);c-=k}tw=requestAnimationFrame(step)};
  typing=fin;more();tw=requestAnimationFrame(step)}
 // The text block keeps the height of its quest's longest text, so the terminal under it always starts at
@@ -429,7 +436,7 @@ function render(){
  const sc=SC[si],step=sc.steps[i],st=stateAt(sc,i),n=sc.steps.length;
  $('stitle').innerHTML=ttl(sc.title);$('skey').textContent=sc.key;
  drawChips(sc,st,step);drawWires(sc,st);$('blk').style.display=st.blk?'':'none';$('devW').classList.toggle('dim',!!sc.dimW);
- $('pos').textContent=`Step ${i+1} of ${n}`;$('sh').innerHTML=step.h;say(step.x);
+ $('pos').textContent=`Step ${i+1} of ${n}`;$('sh').innerHTML=step.h;
  showCmd(step.cmd);label($('cp'),'Copy');portrait(sc,st,step);
  $('prev').disabled=i===0;$('next').disabled=i===n-1;
  $('dots').innerHTML=sc.steps.map((_,k)=>`<button class="${k===i?'on':k<i?'past':''}" data-k="${k}" aria-label="Step ${k+1}"${k===i?' aria-current="step"':''}><span>${k+1}</span></button>`).join('');$('dots').querySelectorAll('span').forEach(trimSides);
@@ -437,7 +444,7 @@ function render(){
  const led=[...st.led.values()],LH=heads('ledt');
  $('led').innerHTML=led.length?led.map(([,k,a,b,nt],j)=>`<tr><td data-l="${LH[0]}"><span class="wnum k-${k}">${j+1}</span></td><td data-l="${LH[1]}"><span class="sq k-${k}"></span>${KN[k]}</td><td data-l="${LH[2]}"><code>${esc(a)}</code></td><td data-l="${LH[3]}"><code>${esc(b)}</code></td><td data-l="${LH[4]}">${esc(nt)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No connections yet</td></tr>';
  $('led').querySelectorAll('.wnum').forEach(el=>{padInk(el,{w:24,h:24});snapX(el)});
- play(step.f);
+ clear();say(step.x,()=>play(step.f));
 }
 function go(s){si=s;i=0;auto=false;sync();try{history.replaceState(null,'','#'+SC[s].id)}catch(e){}fitDialog();render()}
 
@@ -482,7 +489,8 @@ function start(){
  $('prev').onclick=()=>{if(i>0){i--;render()}};$('next').onclick=()=>{if(i<SC[si].steps.length-1){i++;render()}};
  $('more').onclick=()=>{if(typing)typing();else $('next').click()};
  $('say').addEventListener('click',()=>{if(typing)typing()});
- $('rep').onclick=()=>{const sc=SC[si];portrait(sc,stateAt(sc,i),sc.steps[i]);play(sc.steps[i].f)};
+ // While the text types, Replay step finishes it, which plays the packets.
+ $('rep').onclick=()=>{if(typing)return typing();const sc=SC[si];portrait(sc,stateAt(sc,i),sc.steps[i]);play(sc.steps[i].f)};
  $('auto').onclick=()=>{auto=!auto;sync();if(auto){if(i===SC[si].steps.length-1)i=0;render()}else clearTimeout(timer)};
  $('cp').onclick=()=>{if(!SC[si].steps[i].cmd)return;navigator.clipboard.writeText(cmdLines(SC[si].steps[i].cmd).map(l=>l.c).join('\n')).then(()=>label($('cp'),'Copied'),()=>label($('cp'),'Select & copy'))};
  addEventListener('keydown',e=>{if(e.key==='Escape'&&isOpen()){menu(false);$('qbtn').focus();return}

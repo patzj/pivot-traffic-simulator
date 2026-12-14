@@ -87,7 +87,7 @@ Anchors are usually just chip ids, such as `['a1','a2','p1','w1']`. The router i
   - `data-still` pins frame 00, and `data-once` plays an animation once and holds its last frame. `setSpr()` changes an element's animation.
   - With reduced motion the ticker never starts, so every sprite rests on frame 00.
 - **Geometry.** `HOST`, `NIC`, `SY`, `CY`, `CARD` and `ARC` describe the lab in a 1000×480 viewBox. `ART` holds each device sprite's art centre inside its 320 px frame, measured from the opaque pixels of every frame, so `drawLab()` can centre the art in its icon box; measure it again if the sprites change. The chip slots in `SY` are 44 units apart, so a link between two processes on one host has room to show. Chips sit centred in their card: `card()` insets them by `PAD` (26) on both sides, and a side that faces a cable carries its lane down the middle of that inset, so give a card more width rather than trimming one side. Its width follows its widest chip text; check that before narrowing it. `ZONE` frames the cards with equal margins, meeting under the pivot's centre. Zone outlines are drawn by `zoneOutline()` as 4-unit pixel dashes, not an SVG `stroke-dasharray`: every corner is a solid L, and each side spreads whole dashes evenly between its corners, so the two zones' facing sides line up. Cards and zone tags sit 10 units inside the dashes on every side. Every card reads the same way: the hostname, as in its shell prompt, then "role · OS family", then its NICs, and the text block is centred in the header, as the icon is. Every tag on the map (zone names, NO ROUTE, the tunnel label, packet labels) is 17 px text with `TAGP` units of space on every side, so they share one plate height. `drawLab()` draws the zones, cards, device sprites, cables and ports from these constants.
-- **Cables and connections.** A cable is the physical link: a thin muted line, with a small hollow port at each NIC. It stays quiet so the connections drawn over it stand out. Each connection is a coloured line with a square where it docks on each process; the tunnel is the bold teal band.
+- **Cables and connections.** A cable is the physical link: a thin muted line, with a small hollow port at each NIC. It stays quiet so the connections drawn over it stand out. Each connection is a coloured line with a square where it docks on each process; the tunnel is the bold teal band. A packet leaves a trail that fades to a faint line (`TRAIL`) and stays until the step changes or is replayed, so a step you missed still shows where its packets went.
 - **`route()` and `expand()`.**
   - Paths to another host leave a chip from its side, run along a lane inside the card to the cable, and go out through the port.
   - Two chips on one host are joined by a short vertical link through the gap between them.
@@ -102,13 +102,14 @@ Anchors are usually just chip ids, such as `['a1','a2','p1','w1']`. The router i
   - a command line doesn't start with one of the prompts.
 - **Rendering.**
   - `stateAt()` builds a step's state by replaying the steps before it.
-  - `play()` animates the flights and fills the event list.
+  - `play()` animates the flights and fills the event list. A step's packets wait for its text: `render()` calls `clear()`, which resets the map, the clock and the event list, and `say()` starts `play()` when the typing is done. Reading text while packets move splits your attention, so you read first, then watch.
+  - The typewriter and the packet clock both start on the first frame drawn while the page is visible, so a quest opened in a background tab doesn't play unseen.
   - `render()` redraws everything for the current step.
 - **Dialog box.**
   - `fitDialog()` measures every step of the current quest. The text block gets the height of the longest text, so the terminal always starts at the same place. The dialog gets the height of the largest step, so the control bar never moves, and the terminal fills what is left. It runs on every scene change and on resize.
   - The portrait plays `connect_cable` on the step where a `tun` row first appears, `type` on any other step with a `cmd`, and `face_right` otherwise.
   - `say()` types the explanation over a transparent full copy in `#sx`, which keeps the box's size and gives screen readers the whole text.
-  - The ▼ button, or a click on the text, finishes the typing; pressing ▼ again goes to the next step.
+  - The ▼ button, a click on the text, or Replay step finishes the typing and starts the packets; pressing ▼ again goes to the next step.
 - **Fonts.**
   - VT323: everything you read, including body text, headings, buttons, the quest log, tables, code and every SVG label. Its digits stay clear, which matters for IPs and ports. It has one weight, so `<b>` is drawn as a gold marker stroke.
   - Press Start 2P: only the logo, the panel name tags and the compendium heading, never below 12 px and never in the SVG.
@@ -172,7 +173,8 @@ Check every change before you call it done:
 4. Fail on any console error, uncaught page error, or failed or 4xx request. The scene validator reports through `console.error`, so stepping through every step also checks the scene data.
 5. Check that these still work:
    - hash routing and arrow-key stepping
-   - the ▼ button: the first press finishes the typing, the second goes to the next step
+   - the ▼ button: the first press finishes the typing and starts the packets, the second goes to the next step
+   - a step's packets start only after its text finishes, on load, on a quest pick and on every step; the smoke test checks this on step 1
    - Autoplay, Replay step and Copy; no control-bar button moves when it is held down or when Autoplay toggles
    - the quest log: one chapter per scene group, in scene order; a sidebar at 1920 px, a menu at 1536 px that closes on a pick, Esc or an outside click, and returns focus to the Quests button
    - reduced motion: the text shows at once, and every sprite rests on frame 00

@@ -57,13 +57,22 @@ for (const run of runs) {
   await page.goto(BASE);
   const ids = await page.evaluate(() => (window.PIVOT_SCENES || []).map(s => s.id));
   if (!ids.length) problems.push(`${run.name}: no scenes loaded`);
+  // Step 1's packets wait while its text types; the first press of the dialog's ▼ finishes the text and plays them.
+  if (run.reducedMotion !== 'reduce' && await until(page, async () => /^Step 1 of/.test(await text(page, 'pos')), 'the first quest to start')) {
+    await page.clock.runFor(500);
+    if (await text(page, 'clock') !== '0.000 s') problems.push(`${run.name}: step 1's packets started before its text finished`);
+    await page.click('#more'); await page.clock.runFor(500);
+    if (await text(page, 'clock') === '0.000 s') problems.push(`${run.name}: ▼ did not start step 1's packets`);
+    if (!(await text(page, 'pos')).startsWith('Step 1 of')) problems.push(`${run.name}: the first ▼ press left step 1`);
+  }
   for (const id of ids) {
     await page.goto(`${BASE}index.html#${id}`);
     if (!await until(page, async () => /^Step 1 of \d+/.test(await text(page, 'pos')), `${id} to start`)) continue;
     const n = +(await text(page, 'pos')).match(/of (\d+)/)[1];
     for (let s = 1; s <= n; s++) {
       if (!(await text(page, 'pos')).startsWith(`Step ${s} of`)) { problems.push(`${run.name} ${id}: step ${s} not reached`); break }
-      // Play the step's packets to the end: run fake time until the sim clock stops.
+      // The packets wait for the text: run fake time until it is typed, then until the sim clock stops.
+      await until(page, () => page.evaluate(() => document.getElementById('dlg').classList.contains('ready')), `${id} step ${s} text to finish`);
       let last = '';
       await until(page, async () => { await page.clock.runFor(1500); const c = await text(page, 'clock'), same = c === last; last = c; return same }, `${id} step ${s} to finish`);
       steps++;
