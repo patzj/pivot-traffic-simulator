@@ -64,7 +64,7 @@ A chip is one process. It is written as `{h:'A'|'P'|'W', s:slot 0-2, t:process n
 Each step has these fields:
 
 - `h` / `x`: the heading and the explanation, as HTML whose only markup is `<code>`. `x` is at most 240 characters of text, so it fits the dialog box.
-- `cmd`: the commands, one per line. Each line starts with the prompt of the shell it is typed into: `kali$`, `jump01$`, `msf >`, `meterpreter >` or `C:\>`, then a space. The prompt says where the command runs, so don't add "# on the pivot" comments. The dialog shows the prompts in their own column, and Copy leaves them out. A trailing `# comment` is shown muted.
+- `cmd`: the commands, one per line. Each line starts with the prompt of the shell it is typed into: `kali$`, `jump01$`, `msf >`, `meterpreter >` or `C:\>`, then a space. The prompt says where the command runs, so don't add "# on the pivot" comments. The dialog shows the prompts in their own column. A trailing `# comment` is shown muted. Copy leaves out both, since cmd.exe has no `#` comments.
 - `ca`: chips to add
 - `la`: rows to add to the connection table, each as `[id, 'tun'|'loc'|'new', from, to, note, [fromChip, toChip]]`. The last element names the two processes at the ends, and every row is drawn as a persistent, numbered wire between them. A `tun` row is drawn as the tunnel: a teal band with a moving centre line, and the `tl` label sits above each cable it rides.
 - `rl`: per-chip overrides, `{chipId: {t?, sk?, l?, n?}}`. These carry forward.
@@ -140,7 +140,10 @@ The page loads nothing from other sites. A Content Security Policy in `index.htm
   - Leave system calls, protocol message names and wire-level terms (connect(), `direct-tcpip`, `tcpip-forward`, channel, TLV, SYN-ACK, RST, loopback) to the packet labels and the tables.
   - A chip's name must match the command on screen. If the command changes tool, rename the chip with `rl` for that step.
   - If a step needs both a connection and its reply chain, split it into two steps.
-- Each quest opens with the problem it solves: something tries and fails, and a "no route" drop or a refusal shows why. Then it shows every command you'd type, in order, including setup such as a handler. A handler that later steps type past runs as a job (`run -j`). Each SSH quest and its Meterpreter twin line up step for step, so the two can be compared.
+- Each quest opens with the problem it solves: something tries and fails, and a "no route" drop or a refusal shows why. Its first sentence states the access you start with, as Metasploit's own pivoting guide does: "You can log in to jump01", plus "and run commands on ws01" in the reverse quests. That access is a given, so the quests never show how it was won.
+- From there, a quest shows every command you'd type, in order, including setup such as a handler. A handler that later steps type past runs as a job (`run -j`). Every payload follows one order: start its handler, then build it, copy it to its host and run it. Copying a file to a host you already have is said in the text ("copy it to jump01"), never shown as a command or a `#` note.
+- Every Meterpreter quest opens its own tunnel in the same two steps: "The handler waits for jump01", then "jump01 connects to kali" with `pivot_agent`. This is the counterpart of the `ssh` login.
+- Each SSH quest and its Meterpreter twin tell the same story in the same order, so the two can be compared. The Meterpreter one adds the two tunnel steps. The reverse twins use the same payload (`windows/x64/meterpreter/reverse_tcp`, `winagent.exe`) and ports: jump01 listens on 9001, and the handler on kali on 4444.
 - Avoid the patterns in Wikipedia's [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing):
   - "not X, but Y" contrasts and "Y rather than X". Say what is true: "ws01 sees the connection coming from jump01."
   - lists of three used for effect. A path that really has three hops is fine.

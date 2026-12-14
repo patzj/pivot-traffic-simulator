@@ -9,7 +9,7 @@ chips:{
  w1:{h:'W',s:0,t:'TermService (RDP)',sk:'0.0.0.0:3389',l:1}},
 steps:[
 {h:'kali has no route to ws01',ca:['a1','p1','w1'],
- x:'nmap on kali tries to connect to ws01, but kali has no route to that network. <code>ifconfig</code> on jump01 shows a second network card on it, so you can go through jump01. That makes jump01 the pivot.',
+ x:'You can log in to jump01 with ssh. nmap on kali tries to connect to ws01, but kali has no route to that network. <code>ifconfig</code> on jump01 shows a second network card, so jump01 can be the pivot.',
  cmd:'jump01$ ifconfig   # eth0 and eth1',
  f:[{p:['a1','Ak'],t:'SYN → 10.40.10.30:3389',k:'new',x:1,xt:'no route'}]},
 {h:'<code>ssh -D</code> opens a proxy on kali',ca:['a2'],hl:['a2'],la:[['c','tun','203.0.113.10:52020','198.51.100.20:22','SSH tunnel',['a2','p1']]],

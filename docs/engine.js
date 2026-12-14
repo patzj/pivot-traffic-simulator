@@ -515,7 +515,7 @@ function start(){
  // While the text types, Replay step finishes it, which plays the packets.
  $('rep').onclick=()=>{if(typing)return typing();const sc=SC[si];portrait(sc,stateAt(sc,i),sc.steps[i]);play(sc.steps[i].f)};
  $('auto').onclick=()=>{auto=!auto;sync();if(auto){if(i===SC[si].steps.length-1)i=0;render()}else clearTimeout(timer)};
- $('cp').onclick=()=>{if(!SC[si].steps[i].cmd)return;navigator.clipboard.writeText(cmdLines(SC[si].steps[i].cmd).map(l=>l.c).join('\n')).then(()=>label($('cp'),'Copied'),()=>label($('cp'),'Select & copy'))};
+ $('cp').onclick=()=>{if(!SC[si].steps[i].cmd)return;navigator.clipboard.writeText(cmdLines(SC[si].steps[i].cmd).map(l=>l.c.replace(/\s+#.*$/,'')).join('\n')).then(()=>label($('cp'),'Copied'),()=>label($('cp'),'Select & copy'))};
  addEventListener('keydown',e=>{if(e.key==='Escape'&&isOpen()){menu(false);$('qbtn').focus();return}
   if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.closest('input,textarea'))return;
   if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});

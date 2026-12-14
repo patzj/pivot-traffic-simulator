@@ -9,7 +9,7 @@ chips:{
  p2:{h:'P',s:1,t:'postgres',sk:'127.0.0.1:5432',l:1}},
 steps:[
 {h:'The database only accepts local connections',ca:['a1','p1','p2'],hl:['p2'],
- x:'On jump01, <code>ss</code> shows PostgreSQL listening on 127.0.0.1. That address only works from inside jump01, so when psql on kali tries to connect, jump01 refuses.',
+ x:'You can log in to jump01 with ssh. There, <code>ss</code> shows PostgreSQL listening on 127.0.0.1. That address only works from inside jump01, so when psql on kali tries to connect, jump01 refuses.',
  cmd:'jump01$ ss -lntp | grep \':5432\'',
  f:[{p:['a1','Pl'],t:'SYN → 198.51.100.20:5432',k:'new'},{p:['Pl','a1'],t:'RST: no listener on eth0',k:'new',y:'TCP'}]},
 {h:'ssh opens a tunnel and a port on kali',ca:['a2'],hl:['a2'],la:[['c','tun','203.0.113.10:52014','198.51.100.20:22','SSH tunnel',['a2','p1']]],
