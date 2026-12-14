@@ -18,7 +18,7 @@ steps:[
  cmd:'meterpreter > portfwd add -l 13389 -p 3389 -r 10.40.10.30',
  f:[{p:['a3','a2'],t:'bind :13389',k:'loc'}]},
 {h:'xfreerdp connects to kali',hl:['a2'],la:[['l','loc','127.0.0.1:50112','127.0.0.1:13389','xfreerdp → msfconsole',['a1','a2']]],
- x:'Now you point xfreerdp at port 13389 on your own machine, where msfconsole listens. xfreerdp doesn\'t need to know about ws01: the <code>portfwd</code> rule does.',
+ x:'Now you point xfreerdp at port 13389 on kali, where msfconsole listens. xfreerdp doesn\'t need to know about ws01: the <code>portfwd</code> rule does.',
  cmd:'kali$ xfreerdp /v:localhost:13389 /u:<user> /p:<pass>',
  f:[{p:['a1','a2'],t:'SYN → 127.0.0.1:13389',k:'loc'}]},
 {h:'msfconsole asks jump01 to connect',hl:['p1'],

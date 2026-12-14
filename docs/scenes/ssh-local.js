@@ -17,7 +17,7 @@ steps:[
  cmd:'kali$ ssh -L 15432:localhost:5432 operator@198.51.100.20',
  f:[{p:['a2','p1'],t:'TCP → :22, SSH handshake',k:'tun'}]},
 {h:'psql connects to the port on kali',hl:['a2'],la:[['l','loc','127.0.0.1:41822','127.0.0.1:15432','psql → ssh',['a1','a2']]],
- x:'You point psql at port 15432 on your own machine, and ssh accepts the connection. To psql, the database seems to run on kali. This first connection never leaves kali.',
+ x:'You point psql at port 15432, and ssh accepts the connection. To psql, the database seems to run on kali. This first connection never leaves kali.',
  cmd:'kali$ psql -h 127.0.0.1 -p 15432 -U postgres',
  f:[{p:['a1','a2'],t:'SYN → 127.0.0.1:15432',k:'loc'}]},
 {h:'ssh asks sshd to connect',hl:['p1'],
@@ -26,6 +26,6 @@ steps:[
 {h:'sshd connects to the database',hl:['p2'],la:[['f','new','127.0.0.1:38110','127.0.0.1:5432','sshd → PostgreSQL, on jump01',['p1','p2']]],
  x:'sshd connects to PostgreSQL from inside jump01, so PostgreSQL accepts it. sshd then tells ssh, through the tunnel, that the connection is ready.',
  f:[{p:['p1','p2'],t:'SYN → 127.0.0.1:5432',k:'new'},{p:['p1','a2'],t:'channel confirmed',k:'tun'}]},
-{h:'Your query travels over three connections',
- x:'Your query goes from psql to ssh, through the tunnel to sshd, and from sshd to PostgreSQL. The answer comes back the same way.',
+{h:'The query travels over three connections',
+ x:'The query goes from psql to ssh, through the tunnel to sshd, and from sshd to PostgreSQL. The answer comes back the same way.',
  f:[{p:['a1','a2','p1','p2'],t:'query bytes',k:'data'},{p:['p2','p1','a2','a1'],t:'result bytes',k:'data'}]}]});

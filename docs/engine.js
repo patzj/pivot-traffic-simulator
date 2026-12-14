@@ -46,15 +46,16 @@ const CARD={y:88,h:352,hd:92};         // card top, card height, header height
 const CH=40,SY=[222,306,390];          // chip height, chip centre per slot (44 units between chips)
 // Every card insets its chips by PAD on both sides, so the processes sit centred in their host. An
 // inset that faces a cable carries a lane down its middle; 26 is the least that keeps a lane's three
-// parallel wires clear of both the chips' docking squares and the card's outline. Card widths follow
-// the widest chip text: kali's "127.0.0.1:9050 SOCKS" needs 210, jump01's 178, ws01's 166.
-const PAD=26;
+// parallel wires clear of both the chips' docking squares and the card's outline. The three cards are
+// one width, 250, which leaves chips 198 wide: kali's "msfconsole · socks_proxy" needs 196 of that.
+// The 100-unit gaps keep the widest tunnel label, "Meterpreter" (84), 8 clear of both cards.
+const PAD=26,CW=250,GAPW=100;
 const card=(x,w,sides,o)=>({x,w,c0:x+PAD,c1:x+w-PAD,lane:Object.fromEntries(sides.map(s=>[s,s==='L'?x+PAD/2:x+w-PAD/2])),...o});
 const HOST={
 // Every card reads the same way: the hostname, as in its shell prompt, then "role · OS family", then its NICs.
- A:card(25,262,['R'],{name:'kali',lines:['attacker · Linux','eth0 203.0.113.10']}),
- P:card(407,230,['L','R'],{name:'jump01',lines:['pivot · Linux','eth0 198.51.100.20','eth1 10.40.10.5']}),
- W:card(757,218,['L'],{name:'ws01',lines:['target · Windows','eth0 10.40.10.30']})};
+ A:card(25,CW,['R'],{name:'kali',lines:['attacker · Linux','eth0 203.0.113.10']}),
+ P:card(25+CW+GAPW,CW,['L','R'],{name:'jump01',lines:['pivot · Linux','eth0 198.51.100.20','eth1 10.40.10.5']}),
+ W:card(25+2*(CW+GAPW),CW,['L'],{name:'ws01',lines:['target · Windows','eth0 10.40.10.30']})};
 const right=k=>HOST[k].x+HOST[k].w;
 const NIC={Ae:{h:'A',x:right('A'),n:'eth0',s:'R'},Pl:{h:'P',x:HOST.P.x,n:'eth0',s:'L'},Pr:{h:'P',x:right('P'),n:'eth1',s:'R'},We:{h:'W',x:HOST.W.x,n:'eth0',s:'L'}};
 // The two zones frame the cards with equal margins; they meet under the middle of the dual-homed pivot.
@@ -64,11 +65,12 @@ const NIC={Ae:{h:'A',x:right('A'),n:'eth0',s:'R'},Pl:{h:'P',x:HOST.P.x,n:'eth0',
 const ZONE={l:HOST.A.x-14,r:right('W')+14,mid:HOST.P.x+HOST.P.w/2,y:26,h:CARD.y+CARD.h+14-26};
 const LINKS=[['Ae','Pl'],['Pr','We']],ORD={A:0,P:1,W:2};
 const LANE_OFF={tun:0,loc:-5,new:5,data:0};    // keeps parallel wires in one lane apart
-const HUB_OFF={tun:0,loc:-24,new:24,data:0};   // same for links between chips of one host
 // With no route, the sender's own kernel refuses the packet before it reaches any port (connect() fails
-// with "Network is unreachable"). Ak and Wk mark that point: the attempt leaves its process on the side
-// facing the cable and stops in the middle of the lane, where its X fits the inset between chip and card.
-const KERN={Ak:'A',Wk:'W'},KSIDE={A:'R',W:'L'};
+// with "Network is unreachable"). Ak and Wk mark that point: the attempt takes the way a connection
+// would, out of its process and along the lane toward the port, and drops at a small X short of the port.
+// KSTOP puts the X's centre 18 units from the cable: half the port (6), half its outline (2), a gap of 4
+// and half the X (6).
+const KERN={Ak:'A',Wk:'W'},KSIDE={A:'R',W:'L'},KSTOP=18;
 const KN={tun:'Tunnel',loc:'On kali',new:'Pivot side'};
 const KINDS=['tun','loc','new','data'];
 
@@ -100,13 +102,14 @@ function route(sc,nodes,k){
  const off=LANE_OFF[k]||0,pts=[];
  const add=p=>{const l=pts[pts.length-1];if(!l||Math.abs(l[0]-p[0])>.01||Math.abs(l[1]-p[1])>.01)pts.push(p)};
  const C=q=>sc.chips[q],H=q=>HOST[C(q).h],cy=q=>SY[C(q).s];
- const hub=q=>[(H(q).c0+H(q).c1)/2+(HUB_OFF[k]||0),cy(q)];
+ // A link between two chips of one host runs down the middle of both, so it is centred on the processes it joins.
+ const hub=q=>[(H(q).c0+H(q).c1)/2,cy(q)];
  const lx=(q,s)=>H(q).lane[s]+off;
  const pt=q=>Array.isArray(q)?q:NIC[q]?[NIC[q].x,CY]:null;
  for(let j=0;j+1<nodes.length;j++){const a=nodes[j],b=nodes[j+1];
   if(isChip(sc,a)&&isChip(sc,b)){add(hub(a));add(hub(b))}
   else if(isChip(sc,a)&&NIC[b]){const s=NIC[b].s;add(hub(a));add([lx(a,s),cy(a)]);add([lx(a,s),CY]);add(pt(b))}
-  else if(isChip(sc,a)&&KERN[b]){add(hub(a));add([H(a).lane[KSIDE[C(a).h]],cy(a)])}
+  else if(isChip(sc,a)&&KERN[b]){const x=H(a).lane[KSIDE[C(a).h]];add(hub(a));add([x,cy(a)]);add([x,cy(a)<CY?CY-KSTOP:CY+KSTOP])}
   else if(NIC[a]&&isChip(sc,b)){const s=NIC[a].s;add(pt(a));add([lx(b,s),CY]);add([lx(b,s),cy(b)]);add(hub(b))}
   else{if(pt(a))add(pt(a));if(pt(b))add(pt(b))}}
  let out=pts;const first=nodes[0],last=nodes[nodes.length-1];
@@ -159,7 +162,11 @@ function validate(){
    const paths=[...(t.f||[]).map(f=>f.p),...[...st.led.values()].map(r=>r[5]).filter(Array.isArray)];
    for(const p of paths)if(p.every(q=>!isChip(sc,q)||st.chips.has(q)))expand(sc,p).forEach((a,j,ns)=>{const b=ns[j+1];
     if(!isChip(sc,a)||!isChip(sc,b))return;const ca=sc.chips[a],cb=sc.chips[b];
-    for(let s=Math.min(ca.s,cb.s)+1;s<Math.max(ca.s,cb.s);s++)if(used[ca.h+s])err(`${at}: the link ${a} → ${b} would cross chip ${used[ca.h+s]}`)})});
+    for(let s=Math.min(ca.s,cb.s)+1;s<Math.max(ca.s,cb.s);s++)if(used[ca.h+s])err(`${at}: the link ${a} → ${b} would cross chip ${used[ca.h+s]}`)});
+   // Those links share the middle of their host, so two connections on one host must not span the same gap.
+   const span=[...st.led.values()].filter(r=>Array.isArray(r[5])&&r[5].every(q=>sc.chips[q])&&sc.chips[r[5][0]].h===sc.chips[r[5][1]].h)
+    .map(r=>{const[a,b]=r[5].map(q=>sc.chips[q]);return{id:r[0],h:a.h,lo:Math.min(a.s,b.s),hi:Math.max(a.s,b.s)}});
+   span.forEach((x,j)=>span.slice(j+1).forEach(y=>{if(x.h===y.h&&x.lo<y.hi&&y.lo<x.hi)err(`${at}: connections ${x.id} and ${y.id} would overlap in the middle of host ${x.h}`)}))});
  }}
 
 /* ---- Tags and badges: the box is fitted to the text's ink, once the pixel fonts are in ----
@@ -313,12 +320,13 @@ function drawWires(sc,st){
    h+=`<polyline class="tb" points="${P}"/><polyline class="tf" points="${P}"/>`}
   else h+=`<polyline class="wire" points="${P}"/>`;
   for(const p of[pts[0],pts[pts.length-1]])e+=`<rect class="k-${k}" x="${Math.round(p[0]-4)}" y="${Math.round(p[1]-4)}" width="8" height="8"/>`;
-  h+=`<g class="wn" data-x="${m[0]}" data-y="${Math.round(m[1])-8}"><rect/><text>${j+1}</text></g></g>`});
+  h+=`<g class="wn" data-x="${m[0]}" data-y="${Math.round(m[1])-9}"><rect/><text>${j+1}</text></g></g>`});
  $('wires').innerHTML=h;$('ends').innerHTML=e;
  $('wires').querySelectorAll('.tunl').forEach(g=>{const[a,b]=g.dataset.gap.split(',').map(Number),f=fitTag(g,{p:TAGP,x:(a+b)/2,y:CY-44,a:'middle'});
   // The label must keep 8 units clear of both cards (the left card's shadow takes 8).
   if(f.x<a+8||f.x+f.w>b-8)console.error(`${sc.id}: tunnel label "${sc.tl}" is ${f.w} wide; it must keep 8 clear of the cards in the ${b-a} gap`)});
- $('wires').querySelectorAll('.wn').forEach(g=>fitTag(g,{x:+g.dataset.x,y:+g.dataset.y,a:'middle',w:17,h:17}));
+ // A wire's number sits on a square of 18, even like the wire (4) and its end squares (8), so all three share one centre.
+ $('wires').querySelectorAll('.wn').forEach(g=>fitTag(g,{x:+g.dataset.x,y:+g.dataset.y,a:'middle',w:18,h:18}));
  document.querySelectorAll('#hosts .cab').forEach(el=>el.classList.toggle('live',live.has(+el.dataset.link)));
 }
 
@@ -331,7 +339,11 @@ function ty(f,sc){if(f.y)return f.y;const t=f.t;if(/ICMP|echo/.test(t))return'IC
 /* ---- Animation ---- */
 let si=0,i=0,raf=0,auto=false,timer=0;
 const sn=v=>Math.round(v/2)*2;         // packets move on a 2-unit grid, for chunkier motion
-const TRAIL=.4;                         // a trail fades to this and stays until the step changes
+// A packet's envelope is drawn PKS units square; its art fills the middle 86% of the width and 64% of
+// the height, and the label sits 3 units under the art or 9 above it.
+const PKS=34;
+const TRAIL=.4;                         // a trail fades to this and stays until the step changes; a refused one stays whole
+const SHAKE=[-4,4,-4,4],SHK=280;        // a refused packet shakes against the bar, one offset per 70 ms, then fades
 function flash(q,k){const g=$('chips').querySelector(`[data-c="${q}"]`);if(!g||RM)return;
  g.setAttribute('class',g.getAttribute('class').replace(/\s*(k-\w+|rx)/g,'')+' k-'+k);void g.getBoundingClientRect();g.classList.add('rx')}
 const idle={A:'idle',P:'idle',W:'idle'};
@@ -347,9 +359,9 @@ function play(fl){
   const dur=Math.max(750,L/SP*1000),start=f.par?ps:t;ps=start;t=Math.max(t,start+dur+GAP);
   const tr=document.createElementNS(NS,'polyline');tr.setAttribute('points',pts.join(' '));tr.setAttribute('class','tr k-'+f.k);
   tr.style.strokeDasharray=L;tr.style.strokeDashoffset=L;tr.style.opacity=0;trl.appendChild(tr);
-  const up=f.par||(RM&&idx%2),ly=up?-43:17,pk=document.createElementNS(NS,'g'),c=PKC[f.k];pk.setAttribute('class','pk k-'+f.k);
+  const up=f.par||(RM&&idx%2),ly=up?-40:14,pk=document.createElementNS(NS,'g'),c=PKC[f.k];pk.setAttribute('class','pk k-'+f.k);
   pk.innerHTML=`<g class="lbl"><rect/><rect class="kb" width="4"/><text></text></g>`+
-   `<image data-spr="packets/${c}" href="${src('packets/'+c,0)}" x="-21" y="-21" width="42" height="42"/>`;
+   `<image data-spr="packets/${c}" href="${src('packets/'+c,0)}" x="${-PKS/2}" y="${-PKS/2}" width="${PKS}" height="${PKS}"/>`;
   const tx=pk.querySelector('text');tx.textContent=f.t;pk.style.opacity=0;g.appendChild(pk);
   // The label's text is centred in the space after its colour bar.
   const lb=fitTag(pk.querySelector('.lbl'),{p:TAGP,x:0,y:ly,a:'middle',lead:4}),kb=pk.querySelector('.kb');
@@ -365,9 +377,9 @@ function play(fl){
   r.innerHTML=`<td data-l="${EH[0]}"><span class="sq k-${o.f.k}"></span></td><td class="num" data-l="${EH[1]}">${(o.st/1000).toFixed(3)}</td><td data-l="${EH[2]}"></td><td data-l="${EH[3]}"></td><td data-l="${EH[4]}"><span class="ty k-${o.f.k}"></span></td>`;
   r.cells[2].textContent=o.from;r.cells[3].textContent=o.to;const b=r.querySelector('.ty');b.textContent=o.ty;ev.appendChild(r);padInk(b,{p:6});snapX(b)};
  const arrive=o=>{const[ex,ey]=o.pts[o.pts.length-1].map(Math.round);
-  if(o.f.x){const x=document.createElementNS(NS,'g');x.setAttribute('class','xx');x.setAttribute('transform',`translate(${ex},${ey})`);
-   let r='';for(let k=0;k<5;k++){r+=`<rect x="${-10+k*4}" y="${-10+k*4}" width="4" height="4"/>`;if(k!==2)r+=`<rect x="${-10+k*4}" y="${6-k*4}" width="4" height="4"/>`}
-   x.innerHTML=r;g.appendChild(x);
+  // A dropped packet ends at a small X: four 4-unit corners and a centre, 12 units across.
+  if(o.f.x){const x=document.createElementNS(NS,'path');x.setAttribute('class','xx');
+   x.setAttribute('d',`M${ex-6} ${ey-6}h4v4h-4zM${ex+2} ${ey-6}h4v4h-4zM${ex-2} ${ey-2}h4v4h-4zM${ex-6} ${ey+2}h4v4h-4zM${ex+2} ${ey+2}h4v4h-4z`);trl.appendChild(x);
    // A drop the kernel refuses has its text under its process, lined up with the chip's edge by the X;
    // anywhere else the text sits under the X.
    if(o.f.xt){const tx=document.createElementNS(NS,'text'),c=KERN[o.f.p[o.f.p.length-1]]&&sc.chips[o.f.p[0]],H=c&&HOST[c.h];
@@ -379,10 +391,11 @@ function play(fl){
  const loop=now=>{if(document.hidden){raf=requestAnimationFrame(loop);return}t0??=now;const e=RM?1e9:now-t0;$('clock').textContent=(Math.min(e,total)/1000).toFixed(3)+' s';
   const ds={...idle};
   for(const o of it){const p0=(e-o.st)/o.dur;if(p0<0)continue;if(!o.ev){o.ev=true;addEv(o)}const p=Math.min(1,p0),pe=RM?o.rmP:ease(p);
-   const[x,y]=at(o,pe);o.cx=x;o.cy=y;o.pk.setAttribute('transform',`translate(${sn(x)},${sn(y)})`);
-   const after=e-o.st-o.dur;
-   o.tr.style.opacity=RM||after<=0?1:Math.max(TRAIL,1-after/900);o.tr.style.strokeDashoffset=o.L*(1-(RM?1:pe)); // the line's head stays under the packet
-   o.pk.style.opacity=RM?(o.f.x?0:1):(after<=0?1:Math.max(0,1-after/650));
+   const[x,y]=at(o,pe);o.cx=x;o.cy=y;
+   const after=e-o.st-o.dur,shk=o.f.x&&!RM&&after>0&&after<SHK;
+   o.pk.setAttribute('transform',`translate(${sn(x)+(shk?SHAKE[Math.floor(after/70)]:0)},${sn(y)})`);
+   o.tr.style.opacity=RM||after<=0||o.f.x?1:Math.max(TRAIL,1-after/900);o.tr.style.strokeDashoffset=o.L*(1-(RM?1:pe)); // the line's head stays under the packet
+   const hold=o.f.x?SHK:0;o.pk.style.opacity=RM?(o.f.x?0:1):(after<=hold?1:Math.max(0,1-(after-hold)/650));
    for(const m of o.marks)if(!m.done&&pe*o.L>=m.d-.5){m.done=1;flash(m.q,o.f.k)}
    if(p===1&&!o.ar){o.ar=true;arrive(o)}
    // The host holding the packet's destination receives; any other host it is inside transmits.

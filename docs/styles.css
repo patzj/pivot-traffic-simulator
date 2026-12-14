@@ -153,7 +153,7 @@ button span{display:block;text-box:trim-both cap alphabetic}
 #fig .nic{font-size:17px;fill:var(--mute)}
 
 /* ---- SVG: connection wires (one per row of the connection table) ---- */
-#fig .wire{fill:none;stroke:var(--k);stroke-width:3;stroke-linejoin:miter;stroke-linecap:square}
+#fig .wire{fill:none;stroke:var(--k);stroke-width:4;stroke-linejoin:miter;stroke-linecap:square}
 /* The tunnel: a teal band with a light centre line that moves along it. */
 #fig .tb{fill:none;stroke:var(--k);stroke-width:8;stroke-linejoin:miter}
 #fig .tf{fill:none;stroke:#e3f5f1;stroke-width:2;stroke-dasharray:6 6;stroke-linejoin:miter;animation:flow .8s steps(4) infinite}
@@ -183,7 +183,8 @@ button span{display:block;text-box:trim-both cap alphabetic}
 #fig .burst rect:nth-child(1){--dx:-18px;--dy:-18px}#fig .burst rect:nth-child(2){--dx:18px;--dy:-18px}
 #fig .burst rect:nth-child(3){--dx:-18px;--dy:18px}#fig .burst rect:nth-child(4){--dx:18px;--dy:18px}
 @keyframes burst{to{transform:translate(var(--dx),var(--dy));opacity:0}}
-#fig .xx rect{fill:var(--red)}
+#fig .xx{fill:#9f312d;animation:xx .42s steps(1) 2}
+@keyframes xx{50%{opacity:0}}
 #fig .xt{font-size:18px;fill:#9f312d;stroke:var(--card);stroke-width:4;paint-order:stroke}
 
 /* ---- Dialog box: the operator narrates the step ----
