@@ -41,9 +41,9 @@ function preload(){
    host leaves a chip from its side, runs along a lane to the cable height, then out through
    the NIC port. Chips on the same host are joined through the gap between them. Either way,
    paths never cut across a chip they don't belong to. */
-const CY=276;                          // cable height, in the gap between slots 0 and 1
-const CARD={y:100,h:350,hd:92};        // card top, card height, header height
-const CH=40,SY=[234,318,402];          // chip height, chip centre per slot (44 units between chips)
+const CY=264;                          // cable height, in the gap between slots 0 and 1
+const CARD={y:88,h:352,hd:92};         // card top, card height, header height
+const CH=40,SY=[222,306,390];          // chip height, chip centre per slot (44 units between chips)
 // Every card insets its chips by PAD on both sides, so the processes sit centred in their host. An
 // inset that faces a cable carries a lane down its middle; 26 is the least that keeps a lane's three
 // parallel wires clear of both the chips' docking squares and the card's outline. Card widths follow
@@ -58,26 +58,28 @@ const HOST={
 const right=k=>HOST[k].x+HOST[k].w;
 const NIC={Ae:{h:'A',x:right('A'),n:'eth0',s:'R'},Pl:{h:'P',x:HOST.P.x,n:'eth0',s:'L'},Pr:{h:'P',x:right('P'),n:'eth1',s:'R'},We:{h:'W',x:HOST.W.x,n:'eth0',s:'L'}};
 // The two zones frame the cards with equal margins; they meet under the middle of the dual-homed pivot.
+// The map is centred in the viewBox: 24 units from the zone dashes' outer edge to the top and to the bottom.
+// Every height here is even, so the cable and the chip centres sit on the packets' 2-unit grid.
 // Cards and zone tags sit 10 units inside the dashes on every side: 2 (half a card outline) + 10 + 2 (half a dash) = 14.
-const ZONE={l:HOST.A.x-14,r:right('W')+14,mid:HOST.P.x+HOST.P.w/2,y:38,h:CARD.y+CARD.h+14-38};
+const ZONE={l:HOST.A.x-14,r:right('W')+14,mid:HOST.P.x+HOST.P.w/2,y:26,h:CARD.y+CARD.h+14-26};
 const LINKS=[['Ae','Pl'],['Pr','We']],ORD={A:0,P:1,W:2};
-const TOP={At:'A',Wt:'W'};             // lane tops: where a "no route" attempt leaves a host
 const LANE_OFF={tun:0,loc:-5,new:5,data:0};    // keeps parallel wires in one lane apart
 const HUB_OFF={tun:0,loc:-24,new:24,data:0};   // same for links between chips of one host
-const ARC=[[HOST.A.lane.R,CARD.y],[(HOST.A.lane.R+HOST.W.lane.L)/2,10],[HOST.W.lane.L,CARD.y]];
-const qb=t=>[0,1].map(d=>(1-t)**2*ARC[0][d]+2*t*(1-t)*ARC[1][d]+t*t*ARC[2][d]);
-const ARCP={xA:[.06,.14,.22,.3,.38].map(qb),xW:[.94,.86,.78,.7,.62].map(qb)};
+// With no route, the sender's own kernel refuses the packet before it reaches any port (connect() fails
+// with "Network is unreachable"). Ak and Wk mark that point: the attempt leaves its process on the side
+// facing the cable and stops in the middle of the lane, where its X fits the inset between chip and card.
+const KERN={Ak:'A',Wk:'W'},KSIDE={A:'R',W:'L'};
 const KN={tun:'Tunnel',loc:'On kali',new:'Pivot side'};
 const KINDS=['tun','loc','new','data'];
 
 /* ---- Scene state ---- */
-function stateAt(sc,n){const s={chips:new Set(),led:new Map(),blk:false,rl:{}};
+function stateAt(sc,n){const s={chips:new Set(),led:new Map(),rl:{}};
  for(let k=0;k<=n;k++){const t=sc.steps[k];(t.ca||[]).forEach(c=>s.chips.add(c));(t.la||[]).forEach(l=>s.led.set(l[0],l));
-  if('blk' in t)s.blk=!!t.blk;for(const[q,o]of Object.entries(t.rl||{}))s.rl[q]={...s.rl[q],...o}}
+  for(const[q,o]of Object.entries(t.rl||{}))s.rl[q]={...s.rl[q],...o}}
  s.tun=[...s.led.values()].some(r=>r[1]==='tun');return s}
 const chipOf=(sc,st,q)=>({...sc.chips[q],...(st&&st.rl[q])});
 const isChip=(sc,q)=>typeof q==='string'&&!!sc.chips[q];
-const hostOf=(sc,q)=>Array.isArray(q)||ARCP[q]?null:NIC[q]?NIC[q].h:TOP[q]||(sc.chips[q]||{}).h||null;
+const hostOf=(sc,q)=>Array.isArray(q)?null:NIC[q]?NIC[q].h:KERN[q]||(sc.chips[q]||{}).h||null;
 const hostAt=(x,y)=>y<CARD.y?null:Object.keys(HOST).find(k=>x>=HOST[k].x&&x<=HOST[k].x+HOST[k].w)||null;
 
 /* ---- Router ---- */
@@ -100,14 +102,12 @@ function route(sc,nodes,k){
  const C=q=>sc.chips[q],H=q=>HOST[C(q).h],cy=q=>SY[C(q).s];
  const hub=q=>[(H(q).c0+H(q).c1)/2+(HUB_OFF[k]||0),cy(q)];
  const lx=(q,s)=>H(q).lane[s]+off;
- const outer=q=>C(q).h==='A'?'R':'L';
  const pt=q=>Array.isArray(q)?q:NIC[q]?[NIC[q].x,CY]:null;
  for(let j=0;j+1<nodes.length;j++){const a=nodes[j],b=nodes[j+1];
   if(isChip(sc,a)&&isChip(sc,b)){add(hub(a));add(hub(b))}
   else if(isChip(sc,a)&&NIC[b]){const s=NIC[b].s;add(hub(a));add([lx(a,s),cy(a)]);add([lx(a,s),CY]);add(pt(b))}
+  else if(isChip(sc,a)&&KERN[b]){add(hub(a));add([H(a).lane[KSIDE[C(a).h]],cy(a)])}
   else if(NIC[a]&&isChip(sc,b)){const s=NIC[a].s;add(pt(a));add([lx(b,s),CY]);add([lx(b,s),cy(b)]);add(hub(b))}
-  else if(isChip(sc,a)&&(TOP[b]||ARCP[b])){const s=outer(a);add(hub(a));add([lx(a,s),cy(a)]);add([lx(a,s),CARD.y]);if(ARCP[b])ARCP[b].forEach(add)}
-  else if(TOP[a]&&ARCP[b])ARCP[b].forEach(add);
   else{if(pt(a))add(pt(a));if(pt(b))add(pt(b))}}
  let out=pts;const first=nodes[0],last=nodes[nodes.length-1];
  if(isChip(sc,first))out=trim(out,rectOf(sc,first));
@@ -148,7 +148,7 @@ function validate(){
    const st=stateAt(sc,n),at=`${sc.id} step ${n+1}`;
    if(plain(t.x||'').length>240)err(`${at}: explanation is over 240 characters; it must fit the dialog box`);
    if(t.cmd)t.cmd.split('\n').forEach((l,j)=>{if(!PROMPTS.some(p=>l.startsWith(p+' ')))err(`${at}: command line ${j+1} must start with a prompt: ${PROMPTS.join(', ')}`)});
-   const chk=(q,what)=>{if(Array.isArray(q)||NIC[q]||TOP[q]||ARCP[q])return;
+   const chk=(q,what)=>{if(Array.isArray(q)||NIC[q]||KERN[q])return;
     if(!sc.chips[q])err(`${at}: ${what} names unknown chip "${q}"`);else if(!st.chips.has(q))err(`${at}: ${what} uses chip "${q}" before it is added`)};
    (t.f||[]).forEach((f,j)=>{f.p.forEach(q=>chk(q,`flight ${j+1}`));if(!KINDS.includes(f.k))err(`${at}: flight ${j+1} has unknown kind "${f.k}"`);if(f.p.length<2)err(`${at}: flight ${j+1} needs two anchors`)});
    (t.hl||[]).forEach(q=>chk(q,'hl'));Object.keys(t.rl||{}).forEach(q=>chk(q,'rl'));
@@ -251,7 +251,7 @@ function zoneOutline(x0,y0,x1,y1,c){let r='';
  for(const y of[y0,y1])for(const[s,e]of dashes(x0-2,x1+2))r+=`<rect x="${s}" y="${y-2}" width="${e-s}" height="4"/>`;
  for(const x of[x0,x1])for(const[s,e]of dashes(y0-2,y1+2,4))r+=`<rect x="${x-2}" y="${s}" width="4" height="${e-s}"/>`;
  return`<g class="zd ${c}">${r}</g>`}
-// Every tag on the map (zone names, NO ROUTE, the tunnel label, packet labels) is 17 px text with TAGP units of
+// Every tag on the map (zone names, the tunnel label, packet labels) is 17 px text with TAGP units of
 // space on every side, so they share one plate height.
 const TAGP=5;
 function drawLab(){
@@ -278,10 +278,6 @@ function drawLab(){
   l+=`<text class="nic" x="${xa+10}" y="${CY+24}">${NIC[a].n}</text><text class="nic" x="${xb-10}" y="${CY+24}" text-anchor="end">${NIC[b].n}</text>`});
  for(const n of Object.values(NIC))l+=`<rect class="port" x="${n.x-6}" y="${CY-6}" width="12" height="12"/>`;
  $('hosts').innerHTML=h;$('links').innerHTML=l;
- // "No route": a run of red pixels along the arc
- let r='';const N=56;for(let j=0;j<=N;j++){const[x,y]=qb(j/N);r+=`<rect x="${Math.round(x-2)}" y="${Math.round(y-2)}" width="4" height="4"/>`}
- $('blk').innerHTML=r+`<g class="nr"><rect/><text>NO ROUTE</text></g>`;
- fitTag($('blk').querySelector('.nr'),{p:TAGP,x:ARC[1][0],y:27,a:'middle'});
 }
 // Device sprites follow the traffic: receive, transmit, idle, or disconnected when the scene greys the host out.
 function devStates(sc,ds){for(const k of Object.keys(HOST))setSpr($('spr'+k),`${DEV[k]}/${sc.dimW&&k==='W'?'disconnected':ds[k]}`)}
@@ -327,7 +323,7 @@ function drawWires(sc,st){
 }
 
 /* ---- Event-list labels ---- */
-function dev(sc,st,q){if(Array.isArray(q)||ARCP[q])return'—';if(NIC[q])return HOST[NIC[q].h].name+' · '+NIC[q].n;if(TOP[q])return HOST[TOP[q]].name;
+function dev(sc,st,q){if(Array.isArray(q))return'—';if(NIC[q])return HOST[NIC[q].h].name+' · '+NIC[q].n;if(KERN[q])return HOST[KERN[q]].name+' · kernel';
  const c=chipOf(sc,st,q);return HOST[c.h].name+' · '+c.t}
 function ty(f,sc){if(f.y)return f.y;const t=f.t;if(/ICMP|echo/.test(t))return'ICMP';if(/SOCKS|granted/.test(t))return'SOCKS';if(/^bind|lookup|new client|→ socks_proxy/.test(t))return'Local';
  if(f.k==='tun')return sc.tl.startsWith('SSH')?'SSH':'TLV';if(f.k==='data')return sc.app;return'TCP'}
@@ -372,7 +368,11 @@ function play(fl){
   if(o.f.x){const x=document.createElementNS(NS,'g');x.setAttribute('class','xx');x.setAttribute('transform',`translate(${ex},${ey})`);
    let r='';for(let k=0;k<5;k++){r+=`<rect x="${-10+k*4}" y="${-10+k*4}" width="4" height="4"/>`;if(k!==2)r+=`<rect x="${-10+k*4}" y="${6-k*4}" width="4" height="4"/>`}
    x.innerHTML=r;g.appendChild(x);
-   if(o.f.xt){const tx=document.createElementNS(NS,'text');tx.setAttribute('class','xt');tx.setAttribute('x',ex);tx.setAttribute('y',ey+28);tx.setAttribute('text-anchor','middle');tx.textContent=o.f.xt;g.appendChild(tx)}}
+   // A drop the kernel refuses has its text under its process, lined up with the chip's edge by the X;
+   // anywhere else the text sits under the X.
+   if(o.f.xt){const tx=document.createElementNS(NS,'text'),c=KERN[o.f.p[o.f.p.length-1]]&&sc.chips[o.f.p[0]],H=c&&HOST[c.h];
+    const[tX,tY,ta]=c?[KSIDE[c.h]==='R'?H.c1:H.c0,SY[c.s]+CH/2+18,KSIDE[c.h]==='R'?'end':'start']:[ex,ey+28,'middle'];
+    tx.setAttribute('class','xt');tx.setAttribute('x',tX);tx.setAttribute('y',tY);tx.setAttribute('text-anchor',ta);tx.textContent=o.f.xt;g.appendChild(tx)}}
   else{const q=o.f.p[o.f.p.length-1];if(isChip(sc,q))flash(q,o.f.k);
    if(!RM){const b=document.createElementNS(NS,'g');b.setAttribute('class','burst k-'+o.f.k);b.setAttribute('transform',`translate(${ex},${ey})`);
     b.innerHTML='<rect x="-3" y="-3" width="6" height="6"/>'.repeat(4);g.appendChild(b)}}};// styles.css sends each to a corner
@@ -445,7 +445,7 @@ const ttl=s=>{const k=s.indexOf(': ');return k<0?nw(s):nw(s.slice(0,k+2))+s.slic
 function render(){
  const sc=SC[si],step=sc.steps[i],st=stateAt(sc,i),n=sc.steps.length;
  $('stitle').innerHTML=ttl(sc.title);$('skey').textContent=sc.key;
- drawChips(sc,st,step);drawWires(sc,st);$('blk').style.display=st.blk?'':'none';$('devW').classList.toggle('dim',!!sc.dimW);
+ drawChips(sc,st,step);drawWires(sc,st);$('devW').classList.toggle('dim',!!sc.dimW);
  $('pos').textContent=`Step ${i+1} of ${n}`;$('sh').innerHTML=step.h;
  showCmd(step.cmd);label($('cp'),'Copy');portrait(sc,st,step);
  $('prev').disabled=i===0;$('next').disabled=i===n-1;

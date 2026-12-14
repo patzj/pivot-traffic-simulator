@@ -8,10 +8,10 @@ chips:{
  p1:{h:'P',s:0,t:'sshd',sk:'0.0.0.0:22',l:1},
  w1:{h:'W',s:0,t:'TermService (RDP)',sk:'0.0.0.0:3389',l:1}},
 steps:[
-{h:'kali has no route to ws01',blk:1,ca:['a1','p1','w1'],
+{h:'kali has no route to ws01',ca:['a1','p1','w1'],
  x:'nmap on kali tries to connect to ws01, but kali has no route to that network. <code>ifconfig</code> on jump01 shows a second network card on it, so you can go through jump01. That makes jump01 your pivot.',
  cmd:'jump01$ ifconfig   # eth0 and eth1',
- f:[{p:['a1','At','xA'],t:'SYN → 10.40.10.30:3389',k:'new',x:1,xt:'no route'}]},
+ f:[{p:['a1','Ak'],t:'SYN → 10.40.10.30:3389',k:'new',x:1,xt:'no route'}]},
 {h:'<code>ssh -D</code> opens a proxy on kali',ca:['a2'],hl:['a2'],la:[['c','tun','203.0.113.10:52020','198.51.100.20:22','SSH tunnel',['a2','p1']]],
  x:'ssh logs in to jump01, and that connection becomes the tunnel. With <code>-D</code>, ssh also runs a SOCKS proxy on port 9050 of kali. A program connects to the proxy and tells it where to go.',
  cmd:'kali$ ssh -D 9050 operator@198.51.100.20',
@@ -32,8 +32,4 @@ steps:[
 {h:'ws01 sees jump01\'s address',rl:{a1:{t:'xfreerdp'}},
  x:'Now you open a remote desktop to ws01 with xfreerdp, through the same proxy and tunnel. ws01 logs the connection as coming from jump01. It never sees kali\'s address.',
  cmd:'kali$ proxychains xfreerdp /v:10.40.10.30 /u:<user> /p:<pass>',
- f:[{p:['a1','a2','p1','w1'],t:'RDP bytes',k:'data'},{p:['w1','p1','a2','a1'],t:'RDP bytes',k:'data'}]},
-{h:'What can\'t go through the tunnel',rl:{a1:{t:'nmap'}},
- x:'Ping and nmap\'s <code>-sS</code> scan build raw packets, so proxychains has no connection to redirect. They go straight out and fail. With <code>--unprivileged</code>, nmap finds hosts using ordinary connections.',
- cmd:'kali$ sudo proxychains nmap --unprivileged -v -sn 10.40.10.1-200   # TCP 80/443 probes only',
- f:[{p:['a1','At','xA'],t:'raw SYN (-sS)',k:'new',x:1,xt:'bypasses proxychains'},{p:['a1','At','xA'],t:'ICMP echo',k:'new',x:1}]}]});
+ f:[{p:['a1','a2','p1','w1'],t:'RDP bytes',k:'data'},{p:['w1','p1','a2','a1'],t:'RDP bytes',k:'data'}]}]});

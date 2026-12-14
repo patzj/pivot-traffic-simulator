@@ -9,10 +9,10 @@ chips:{
  p1:{h:'P',s:0,t:'pivot_agent',sk:'Meterpreter'},
  w1:{h:'W',s:0,t:'TermService (RDP)',sk:'0.0.0.0:3389',l:1}},
 steps:[
-{h:'kali has no route to ws01',blk:1,ca:['a1','a3','p1','w1'],hl:['a1'],la:[['c','tun','198.51.100.20:40312','203.0.113.10:5555','Meterpreter session',['p1','a3']]],
+{h:'kali has no route to ws01',ca:['a1','a3','p1','w1'],hl:['a1'],la:[['c','tun','198.51.100.20:40312','203.0.113.10:5555','Meterpreter session',['p1','a3']]],
  x:'xfreerdp on kali can\'t connect to ws01, because kali has no route to that network. jump01 already runs Meterpreter, the program Metasploit uses to control it, and its connection to kali is the tunnel.',
  cmd:'kali$ xfreerdp /v:10.40.10.30 /u:<user> /p:<pass>',
- f:[{p:['a1','At','xA'],t:'SYN → 10.40.10.30:3389',k:'new',x:1,xt:'no route'}]},
+ f:[{p:['a1','Ak'],t:'SYN → 10.40.10.30:3389',k:'new',x:1,xt:'no route'}]},
 {h:'<code>portfwd</code> opens a port on kali',ca:['a2'],hl:['a2'],
  x:'<code>portfwd</code> makes msfconsole listen on port 13389 of kali. Whatever connects there, Meterpreter on jump01 passes on to ws01, port 3389.',
  cmd:'meterpreter > portfwd add -l 13389 -p 3389 -r 10.40.10.30',

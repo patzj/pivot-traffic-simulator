@@ -27,6 +27,5 @@ steps:[
  x:'sshd connects to PostgreSQL from inside jump01, so PostgreSQL accepts it. sshd then tells ssh, through the tunnel, that the connection is ready.',
  f:[{p:['p1','p2'],t:'SYN → 127.0.0.1:5432',k:'new'},{p:['p1','a2'],t:'channel confirmed',k:'tun'}]},
 {h:'Your query travels over three connections',
- x:'Your query goes from psql to ssh, through the tunnel to sshd, and from sshd to PostgreSQL. The answer comes back the same way. To use another service on jump01, add another <code>-L</code>, as in the terminal.',
- cmd:'kali$ ssh -L 15432:localhost:5432 -L 8443:localhost:443 operator@198.51.100.20',
+ x:'Your query goes from psql to ssh, through the tunnel to sshd, and from sshd to PostgreSQL. The answer comes back the same way.',
  f:[{p:['a1','a2','p1','p2'],t:'query bytes',k:'data'},{p:['p2','p1','a2','a1'],t:'result bytes',k:'data'}]}]});

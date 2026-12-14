@@ -151,7 +151,6 @@ button span{display:block;text-box:trim-both cap alphabetic}
 #fig .cab{fill:#a69e88}
 #fig .port{fill:var(--card);stroke:var(--ink);stroke-width:4}
 #fig .nic{font-size:17px;fill:var(--mute)}
-#fig #blk>rect{fill:var(--red)}#fig .nr rect{fill:#9f312d}#fig .nr text{font-size:17px;fill:var(--slot)}
 
 /* ---- SVG: connection wires (one per row of the connection table) ---- */
 #fig .wire{fill:none;stroke:var(--k);stroke-width:3;stroke-linejoin:miter;stroke-linecap:square}
