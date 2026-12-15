@@ -21,7 +21,7 @@ steps:[
  f:[{p:['a2','p1'],t:'TCP → :22, SSH handshake',k:'tun'}]},
 {h:'proxychains sends nmap to the proxy',hl:['a1','a2'],rl:{a1:{sk:'+ proxychains'}},la:[['l','loc','127.0.0.1:43110','127.0.0.1:9050','nmap (via proxychains) → ssh',['a1','a2']]],
  x:'nmap can\'t use a SOCKS proxy on its own, so you start it with proxychains. proxychains reads the proxy\'s address from its config file, sends nmap\'s connection there and asks for ws01, port 3389.',
- cmd:'kali$ tail -1 /etc/proxychains4.conf   # socks4 127.0.0.1 9050\nkali$ proxychains nmap -v -Pn -sT -p3389 10.40.10.30',
+ cmd:'kali$ grep \'^socks\' /etc/proxychains4.conf   # socks4 127.0.0.1 9050\nkali$ sudo proxychains nmap -v -Pn -sT -p3389 10.40.10.30',
  f:[{p:['a1','a2'],t:'SOCKS4 CONNECT 10.40.10.30:3389',k:'loc'}]},
 {h:'ssh asks sshd to connect',hl:['p1'],
  x:'ssh reads where nmap wants to go, then asks sshd on jump01, through the tunnel, to connect there. Other programs can ask for other hosts and ports over the same tunnel.',

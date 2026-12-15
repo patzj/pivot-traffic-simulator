@@ -37,7 +37,7 @@ steps:[
  cmd:'msf > use auxiliary/server/socks_proxy\nmsf > set SRVPORT 9050\nmsf > set SRVHOST 0.0.0.0\nmsf > set version 4a\nmsf > run\nmsf > jobs'},
 {h:'proxychains sends nmap to the proxy',hl:['a1','a2'],rl:{a1:{sk:'+ proxychains'}},la:[['l','loc','127.0.0.1:43320','127.0.0.1:9050','nmap (via proxychains) → socks_proxy',['a1','a2']]],
  x:'nmap can\'t use a SOCKS proxy on its own, so you start it with proxychains. proxychains reads the proxy\'s address from its config file, sends nmap\'s connection there and asks for ws01, port 3389.',
- cmd:'kali$ tail -1 /etc/proxychains4.conf   # socks4 127.0.0.1 9050\nkali$ proxychains nmap -v -Pn -sT -p3389 10.40.10.30',
+ cmd:'kali$ grep \'^socks\' /etc/proxychains4.conf   # socks4 127.0.0.1 9050\nkali$ sudo proxychains nmap -v -Pn -sT -p3389 10.40.10.30',
  f:[{p:['a1','a2'],t:'SOCKS4 CONNECT 10.40.10.30:3389',k:'loc'}]},
 {h:'Metasploit picks session 1',hl:['a3','p1'],
  x:'The proxy sees that ws01\'s network goes through session 1. Through the tunnel, it asks Meterpreter on jump01 to connect to ws01, port 3389.',
