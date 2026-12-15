@@ -370,8 +370,15 @@ const idle={A:'idle',P:'idle',W:'idle'};
 // A step's packets wait for its text: until then the map, the clock and the event list are reset.
 function clear(){cancelAnimationFrame(raf);clearTimeout(timer);$('pk').textContent='';$('trails').textContent='';$('clock').textContent='0.000 s';
  $('ev').innerHTML='<tr><td colspan="5" class="empty">No events yet</td></tr>';devStates(SC[si],idle)}
+// On a narrow screen the map scrolls sideways inside its frame, so it follows the moving packet: each frame
+// eases the scroll toward the packet that started last. Touching, dragging or scrolling the map yourself
+// stops the following until the next step. With reduced motion it jumps to the step's first packet.
+let tracking=true;
+function follow(x,now){const w=$('figw'),max=w.scrollWidth-w.clientWidth;if(max<=0||!tracking)return;
+ const m=$('fig').getScreenCTM(),r=w.getBoundingClientRect(),t=Math.max(0,Math.min(max,w.scrollLeft+m.a*x+m.e-r.left-w.clientWidth/2)),d=t-w.scrollLeft;
+ w.scrollLeft=now||Math.abs(d)<=1?t:w.scrollLeft+Math.sign(d)*Math.max(1,Math.round(Math.abs(d)*.12))}
 function play(fl){
- clear();const g=$('pk'),trl=$('trails'),sc=SC[si],st=stateAt(sc,i);
+ clear();tracking=true;const g=$('pk'),trl=$('trails'),sc=SC[si],st=stateAt(sc,i);
  const ev=$('ev'),EH=heads('evt');ev.innerHTML='<tr><td colspan="5" class="empty">No events in this step</td></tr>';let evn=0,last='';
  let t=0,ps=0;const SP=230,GAP=220,n=(fl||[]).length;
  const it=(fl||[]).map((f,idx)=>{
@@ -420,6 +427,7 @@ function play(fl){
    if(p===1&&!o.ar){o.ar=true;arrive(o)}
    // The host holding the packet's destination receives; any other host it is inside transmits.
    if(!RM){if(after<=0){const h=hostAt(x,y);if(h)ds[h]=h===o.dh||ds[h]==='receive'?'receive':'transmit'}else if(o.dh&&after<600)ds[o.dh]='receive'}}
+  {let o=RM?it[0]:null;if(!RM)for(const q of it){const p0=(e-q.st)/q.dur;if(p0>=0&&p0<1)o=q}if(o)follow(o.cx,RM)}
   const key=Object.values(ds).join();if(key!==last){last=key;devStates(sc,ds)}
   if(!RM&&e<total+900)raf=requestAnimationFrame(loop);else done()};
  raf=requestAnimationFrame(loop);
@@ -534,6 +542,7 @@ function start(){
  $('qbtn').onclick=()=>menu(!isOpen());
  document.addEventListener('click',e=>{if(isOpen()&&!e.target.closest('#qlog,#qbtn'))menu(false)});
  DOCK.addEventListener('change',()=>menu(false));
+ for(const ev of['pointerdown','wheel','touchstart'])$('figw').addEventListener(ev,()=>{tracking=false},{passive:true});
  $('dots').addEventListener('click',e=>{const b=e.target.closest('button');if(b){i=+b.dataset.k;render()}});
  $('prev').onclick=()=>{if(i>0){i--;render()}};$('next').onclick=()=>{if(i<SC[si].steps.length-1){i++;render()}};
  $('more').onclick=()=>{if(typing)typing();else $('next').click()};

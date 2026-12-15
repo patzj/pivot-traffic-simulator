@@ -122,7 +122,10 @@ button span{display:block;text-box:trim-both cap alphabetic}
 .dialog{border-top:4px solid var(--ink)}
 /* The map never grows past its design height; wider boxes show more floor at the sides. */
 /* Scaled to the window, the map's height is rounded up to a whole pixel, so the boxes under it stay on the pixel grid. */
-.figw{grid-area:map;overflow-x:auto;background:#d3cbb5;container-type:inline-size}#fig{display:block;width:100%;min-width:780px;height:round(up,min(480px,max(48cqw,374.4px)),1px)}
+.figw{grid-area:map;overflow-x:auto;background:#d3cbb5;container-type:inline-size}
+/* On a narrow portrait screen the map scrolls sideways; this line stays in view at the top of its frame. */
+.rot{display:none;position:sticky;left:0;width:100cqw;margin:0;padding:8px 14px;font-size:19px;line-height:23px;color:var(--mute);border-bottom:4px solid var(--ink);background:var(--card2)}
+@media(max-width:779.98px) and (orientation:portrait){.rot{display:block}}#fig{display:block;width:100%;min-width:780px;height:round(up,min(480px,max(48cqw,374.4px)),1px)}
 /* From 1200 px the operator sits beside the map. The map takes up to its full 1000 px first, the
    operator the rest. If the operator is the taller of the two, the map stays centred and the floor
    tiles fill the space around it. */

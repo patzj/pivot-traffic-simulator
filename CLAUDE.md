@@ -23,7 +23,7 @@ There is no framework and no build step. The files load as classic `defer` scrip
   - the quest log (`#qlog`, filled into `#tabs`): one chapter per scene group (`g`), in scene order. Each quest is a link to its hash, with the furthest step seen in this visit; a quest seen to its last step shows a tick. From 1760 px the log is a sticky sidebar left of the game window. Below that it is a menu that opens under the Quests button in the title bar and closes on a pick, Esc or a click outside.
   - the game window, which keeps the map, the narration, the command and the controls in view together:
     - the title bar: the Quests button (menu mode only), the quest title and key
-    - the world map: the SVG floor pattern and its empty layers. It never grows past its design height (480 px); the floor tiles run past the viewBox, so a letterboxed map still shows floor around it.
+    - the world map: the SVG floor pattern and its empty layers. It never grows past its design height (480 px); the floor tiles run past the viewBox, so a letterboxed map still shows floor around it. Below 780 px it scrolls sideways inside its frame: `follow()` eases the scroll toward the moving packet, until you touch or scroll the map yourself, and on a portrait screen a sticky line at the top says "Rotate to see the whole map."
     - the operator's dialog box: the portrait beside the Operator name tag, the step label and the heading, then the text, then the terminal. The terminal is always there and fills the rest of the panel, with a title bar holding Copy; a step without a command says so.
     - the control bar: previous, Autoplay, Next (the primary button), and the step buttons (steps behind you are filled in). At the far end are the sim clock and Replay step, which reruns the current step's packets; keeping them together shows that Replay step resets that clock, not the quest. Autoplay is a toggle (`aria-pressed`): while it runs it latches down and shows a pause icon, and its label stays "Autoplay". When the bar doesn't fit on one row, `fitSim()` makes it two: Previous, Autoplay and Next with the clock and Replay step at the right end, then the step buttons on their own row. On a phone, the clock and Replay step take a row of their own. It runs on every quest change and resize, since the number of steps sets the width. The arrow keys step too; Previous and Next say so in their tooltips.
   - From 1200 px the operator panel sits to the right of the map, with the control bar across both. The map takes its full 1000 px first; below 1440 px the panel gets at least 430 px. Below 1200 px the panel sits under the map, and the connection and event tables stack too. The target is a 1920×1080 laptop: the whole game window shows without scrolling at 1920×960, 1536×730 and 1440×800.
@@ -171,7 +171,7 @@ The page loads nothing from other sites. A Content Security Policy in `index.htm
    - `ligolo-ng`: a TUN interface, so raw packets such as ICMP and SYN scans do cross the tunnel, unlike every SOCKS technique
 
    Add a "carries raw IP?" column to the comparison table.
-2. Improve the phone layout. The workspace currently scrolls sideways below 780 px.
+2. Improve the phone layout. Below 780 px the map scrolls sideways inside its frame (it never goes under 780 px, or its labels would be too small to read). For now `follow()` scrolls it to keep the moving packet in view, and a portrait screen shows "Rotate to see the whole map." A real fix is a portrait layout with the hosts stacked top to bottom, which needs its own geometry.
 
 ## Verify
 
