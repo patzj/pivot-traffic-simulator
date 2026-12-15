@@ -16,7 +16,7 @@ const plain=s=>String(s).replace(/<[^>]+>/g,'').replace(/&\w+;/g,'x');
 const SPR='assets/sprites/',TICK=140;
 const NF=a=>/\/face_/.test(a)?1:4;
 const src=(a,f)=>`${SPR}${a}/${String(f).padStart(2,'0')}.webp`;
-const DEV={A:'kali-laptop',P:'linux-pivot',W:'windows-pc'},PKC={tun:'teal',loc:'blue',new:'red',data:'purple'};
+const DEV={A:'kali-laptop',P:'linux-pivot',W:'windows-pc'},PKC={tun:'teal',loc:'blue',new:'red',data:'purple',file:'gold'};
 // The centre of each device's art inside its 320 px frame: the middle of the box around its opaque pixels,
 // taken over every frame of every animation, so the art stays put when the animation changes. Each frame has
 // different empty space around its art, so centring the frame would not centre the art. Measured once,
@@ -45,8 +45,8 @@ const CY=264;                          // cable height, in the gap between slots
 const CARD={y:88,h:352,hd:92};         // card top, card height, header height
 const CH=40,SY=[222,306,390];          // chip height, chip centre per slot (44 units between chips)
 // Every card insets its chips by PAD on both sides, so the processes sit centred in their host. An
-// inset that faces a cable carries a lane down its middle; 26 is the least that keeps a lane's three
-// parallel wires clear of both the chips' docking squares and the card's outline. The three cards are
+// inset that faces a cable carries a lane down its middle, and every wire in it runs down that middle; 26
+// keeps even the 8-unit tunnel band clear of both the chips' docking squares and the card's outline. The three cards are
 // one width, 250, which leaves chips 198 wide: kali's "msfconsole · socks_proxy" needs 196 of that.
 // The 100-unit gaps keep the widest tunnel label, "Meterpreter" (84), 8 clear of both cards.
 const PAD=26,CW=250,GAPW=100;
@@ -64,19 +64,22 @@ const NIC={Ae:{h:'A',x:right('A'),n:'eth0',s:'R'},Pl:{h:'P',x:HOST.P.x,n:'eth0',
 // Cards and zone tags sit 10 units inside the dashes on every side: 2 (half a card outline) + 10 + 2 (half a dash) = 14.
 const ZONE={l:HOST.A.x-14,r:right('W')+14,mid:HOST.P.x+HOST.P.w/2,y:26,h:CARD.y+CARD.h+14-26};
 const LINKS=[['Ae','Pl'],['Pr','We']],ORD={A:0,P:1,W:2};
-const LANE_OFF={tun:0,loc:-5,new:5,data:0};    // keeps parallel wires in one lane apart
+// Every connection runs down the middle of its lanes and through the centre of the ports, so no two may
+// share a stretch of line: validate() reports it, and the scene must order its steps to keep them apart.
 // With no route, the sender's own kernel refuses the packet before it reaches any port (connect() fails
 // with "Network is unreachable"). Ak and Wk mark that point: the attempt takes the way a connection
 // would, out of its process and along the lane toward the port, and drops at a small X short of the port.
 // KSTOP puts the X's centre 18 units from the cable: half the port (6), half its outline (2), a gap of 4
 // and half the X (6).
 const KERN={Ak:'A',Wk:'W'},KSIDE={A:'R',W:'L'},KSTOP=18;
-const KN={tun:'Tunnel',loc:'On kali',new:'Pivot side'};
-const KINDS=['tun','loc','new','data'];
+const KN={tun:'Tunnel',loc:'On kali',new:'Pivot side',file:'File copy'};
+const KINDS=['tun','loc','new','data','file'];
 
 /* ---- Scene state ---- */
+// A step first removes the processes that exited (cr) and the connections that closed (lr), then adds its own.
 function stateAt(sc,n){const s={chips:new Set(),led:new Map(),rl:{}};
- for(let k=0;k<=n;k++){const t=sc.steps[k];(t.ca||[]).forEach(c=>s.chips.add(c));(t.la||[]).forEach(l=>s.led.set(l[0],l));
+ for(let k=0;k<=n;k++){const t=sc.steps[k];(t.cr||[]).forEach(c=>s.chips.delete(c));(t.lr||[]).forEach(id=>s.led.delete(id));
+  (t.ca||[]).forEach(c=>s.chips.add(c));(t.la||[]).forEach(l=>s.led.set(l[0],l));
   for(const[q,o]of Object.entries(t.rl||{}))s.rl[q]={...s.rl[q],...o}}
  s.tun=[...s.led.values()].some(r=>r[1]==='tun');return s}
 const chipOf=(sc,st,q)=>({...sc.chips[q],...(st&&st.rl[q])});
@@ -99,12 +102,12 @@ function expand(sc,anchors){const out=[anchors[0]];
 // Two chips on one host are joined by a short vertical link through the gap between them.
 // marks lists the chips a path passes through, with their distance along it, for the arrival flash.
 function route(sc,nodes,k){
- const off=LANE_OFF[k]||0,pts=[];
+ const pts=[];
  const add=p=>{const l=pts[pts.length-1];if(!l||Math.abs(l[0]-p[0])>.01||Math.abs(l[1]-p[1])>.01)pts.push(p)};
  const C=q=>sc.chips[q],H=q=>HOST[C(q).h],cy=q=>SY[C(q).s];
  // A link between two chips of one host runs down the middle of both, so it is centred on the processes it joins.
  const hub=q=>[(H(q).c0+H(q).c1)/2,cy(q)];
- const lx=(q,s)=>H(q).lane[s]+off;
+ const lx=(q,s)=>H(q).lane[s];
  const pt=q=>Array.isArray(q)?q:NIC[q]?[NIC[q].x,CY]:null;
  for(let j=0;j+1<nodes.length;j++){const a=nodes[j],b=nodes[j+1];
   if(isChip(sc,a)&&isChip(sc,b)){add(hub(a));add(hub(b))}
@@ -151,8 +154,14 @@ function validate(){
    const st=stateAt(sc,n),at=`${sc.id} step ${n+1}`;
    if(plain(t.x||'').length>240)err(`${at}: explanation is over 240 characters; it must fit the dialog box`);
    if(t.cmd)t.cmd.split('\n').forEach((l,j)=>{if(!PROMPTS.some(p=>l.startsWith(p+' ')))err(`${at}: command line ${j+1} must start with a prompt: ${PROMPTS.join(', ')}`)});
+   // A step's commands all run on one host; msfconsole's prompts are typed on kali.
+   if(t.cmd){const hs=new Set(t.cmd.split('\n').map(l=>l.startsWith('jump01$')?'jump01':l.startsWith('C:\\>')?'ws01':'kali'));
+    if(hs.size>1)err(`${at}: commands run on ${[...hs].join(' and ')}; give each host its own step`)}
    const chk=(q,what)=>{if(Array.isArray(q)||NIC[q]||KERN[q])return;
-    if(!sc.chips[q])err(`${at}: ${what} names unknown chip "${q}"`);else if(!st.chips.has(q))err(`${at}: ${what} uses chip "${q}" before it is added`)};
+    if(!sc.chips[q])err(`${at}: ${what} names unknown chip "${q}"`);else if(!st.chips.has(q))err(`${at}: ${what} uses chip "${q}" while it is not on the map`)};
+   const pv=n?stateAt(sc,n-1):{chips:new Set(),led:new Map()};
+   (t.cr||[]).forEach(q=>{if(!pv.chips.has(q))err(`${at}: cr removes chip "${q}", which is not on the map`)});
+   (t.lr||[]).forEach(id=>{if(!pv.led.has(id))err(`${at}: lr removes connection "${id}", which is not in the table`)});
    (t.f||[]).forEach((f,j)=>{f.p.forEach(q=>chk(q,`flight ${j+1}`));if(!KINDS.includes(f.k))err(`${at}: flight ${j+1} has unknown kind "${f.k}"`);if(f.p.length<2)err(`${at}: flight ${j+1} needs two anchors`)});
    (t.hl||[]).forEach(q=>chk(q,'hl'));Object.keys(t.rl||{}).forEach(q=>chk(q,'rl'));
    for(const r of st.led.values()){if(!KN[r[1]])err(`${at}: connection ${r[0]} has unknown kind "${r[1]}"`);
@@ -166,7 +175,13 @@ function validate(){
    // Those links share the middle of their host, so two connections on one host must not span the same gap.
    const span=[...st.led.values()].filter(r=>Array.isArray(r[5])&&r[5].every(q=>sc.chips[q])&&sc.chips[r[5][0]].h===sc.chips[r[5][1]].h)
     .map(r=>{const[a,b]=r[5].map(q=>sc.chips[q]);return{id:r[0],h:a.h,lo:Math.min(a.s,b.s),hi:Math.max(a.s,b.s)}});
-   span.forEach((x,j)=>span.slice(j+1).forEach(y=>{if(x.h===y.h&&x.lo<y.hi&&y.lo<x.hi)err(`${at}: connections ${x.id} and ${y.id} would overlap in the middle of host ${x.h}`)}))});
+   span.forEach((x,j)=>span.slice(j+1).forEach(y=>{if(x.h===y.h&&x.lo<y.hi&&y.lo<x.hi)err(`${at}: connections ${x.id} and ${y.id} would overlap in the middle of host ${x.h}`)}));
+   // Every wire runs down the middle of its lanes and through the centre of the ports, so two may not share a stretch.
+   const segs=[...st.led.values()].filter(r=>Array.isArray(r[5])&&r[5].every(q=>st.chips.has(q))).map(r=>{const p=route(sc,expand(sc,r[5]),r[1]).pts;
+    return{id:r[0],s:p.slice(1).map((b,i)=>[p[i],b])}});
+   const along=(u,v)=>{const[[a,b],[c,d]]=[u,v];if(Math.abs(a[0]-b[0])<.01&&Math.abs(c[0]-d[0])<.01&&Math.abs(a[0]-c[0])<.01)return Math.min(Math.max(a[1],b[1]),Math.max(c[1],d[1]))-Math.max(Math.min(a[1],b[1]),Math.min(c[1],d[1]));
+    if(Math.abs(a[1]-b[1])<.01&&Math.abs(c[1]-d[1])<.01&&Math.abs(a[1]-c[1])<.01)return Math.min(Math.max(a[0],b[0]),Math.max(c[0],d[0]))-Math.max(Math.min(a[0],b[0]),Math.min(c[0],d[0]));return 0};
+   segs.forEach((x,j)=>segs.slice(j+1).forEach(y=>{if(x.s.some(u=>y.s.some(v=>along(u,v)>.5)))err(`${at}: connections ${x.id} and ${y.id} share a stretch of line; order the steps so each has its own path`)}))});
  }}
 
 /* ---- Tags and badges: the box is fitted to the text's ink, once the pixel fonts are in ----
@@ -306,13 +321,17 @@ function drawChips(sc,st,step){
  // A LISTEN tag is fitted to its text once it is in the page, and the socket follows it.
  $('chips').querySelectorAll('.tag').forEach(g=>{const f=fitTag(g,{p:3,x:+g.dataset.x,y:+g.dataset.y});g.nextElementSibling.setAttribute('x',f.x+f.w+6)});
 }
+// A wire's number sits in the middle of its longest stretch that keeps the 18-unit square off every
+// process and off the numbers already placed; if none does, it takes the longest stretch.
+// The wire numbers go on top of all the wires.
 function drawWires(sc,st){
- let h='',e='';const live=new Set();
+ let e='',rows='',nums='';const live=new Set(),taken=[...st.chips].map(q=>rectOf(sc,q));
+ const hit=(m,r)=>m[0]+9>r[0]&&m[0]-9<r[2]&&m[1]+9>r[1]&&m[1]-9<r[3];
  [...st.led.values()].forEach((r,j)=>{const[id,k,a,b,note,ends]=r;if(!Array.isArray(ends))return;
   const{pts}=route(sc,expand(sc,ends),k),P=pts.map(p=>p.join(',')).join(' ');
-  let best=0,bi=1;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(d>best){best=d;bi=i}}
-  const m=[Math.round((pts[bi-1][0]+pts[bi][0])/2),Math.round((pts[bi-1][1]+pts[bi][1])/2)];
-  h+=`<g class="k-${k}" data-w="${esc(id)}"><title>#${j+1} ${esc(note)}: ${esc(a)} → ${esc(b)}</title>`;
+  const segs=pts.slice(1).map((p,i)=>({d:Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1]),m:[Math.round((p[0]+pts[i][0])/2),Math.round((p[1]+pts[i][1])/2)]})).sort((x,y)=>y.d-x.d);
+  const m=(segs.find(s=>!taken.some(r=>hit(s.m,r)))||segs[0]).m;taken.push([m[0]-9,m[1]-9,m[0]+9,m[1]+9]);
+  let h='';h+=`<g class="k-${k}" data-w="${esc(id)}"><title>#${j+1} ${esc(note)}: ${esc(a)} → ${esc(b)}</title>`;
   if(k==='tun'){const xs=pts.filter(p=>p[1]===CY).map(p=>p[0]);
    // The tunnel is labelled above each cable it rides.
    LINKS.forEach(([na,nb],li)=>{if(!xs.includes(NIC[na].x)||!xs.includes(NIC[nb].x))return;live.add(li);
@@ -320,8 +339,9 @@ function drawWires(sc,st){
    h+=`<polyline class="tb" points="${P}"/><polyline class="tf" points="${P}"/>`}
   else h+=`<polyline class="wire" points="${P}"/>`;
   for(const p of[pts[0],pts[pts.length-1]])e+=`<rect class="k-${k}" x="${Math.round(p[0]-4)}" y="${Math.round(p[1]-4)}" width="8" height="8"/>`;
-  h+=`<g class="wn" data-x="${m[0]}" data-y="${Math.round(m[1])-9}"><rect/><text>${j+1}</text></g></g>`});
- $('wires').innerHTML=h;$('ends').innerHTML=e;
+  nums+=`<g class="wn k-${k}" data-x="${m[0]}" data-y="${Math.round(m[1])-9}"><rect/><text>${j+1}</text></g>`;
+  rows+=h+'</g>'});
+ $('wires').innerHTML=rows+nums;$('ends').innerHTML=e;
  $('wires').querySelectorAll('.tunl').forEach(g=>{const[a,b]=g.dataset.gap.split(',').map(Number),f=fitTag(g,{p:TAGP,x:(a+b)/2,y:CY-44,a:'middle'});
   // The label must keep 8 units clear of both cards (the left card's shadow takes 8).
   if(f.x<a+8||f.x+f.w>b-8)console.error(`${sc.id}: tunnel label "${sc.tl}" is ${f.w} wide; it must keep 8 clear of the cards in the ${b-a} gap`)});
@@ -334,7 +354,7 @@ function drawWires(sc,st){
 function dev(sc,st,q){if(Array.isArray(q))return'—';if(NIC[q])return HOST[NIC[q].h].name+' · '+NIC[q].n;if(KERN[q])return HOST[KERN[q]].name+' · kernel';
  const c=chipOf(sc,st,q);return HOST[c.h].name+' · '+c.t}
 function ty(f,sc){if(f.y)return f.y;const t=f.t;if(/ICMP|echo/.test(t))return'ICMP';if(/SOCKS|granted/.test(t))return'SOCKS';if(/^bind|lookup|new client|→ socks_proxy/.test(t))return'Local';
- if(f.k==='tun')return sc.tl.startsWith('SSH')?'SSH':'TLV';if(f.k==='data')return sc.app;return'TCP'}
+ if(f.k==='file')return'SCP';if(f.k==='tun')return sc.tl.startsWith('SSH')?'SSH':'TLV';if(f.k==='data')return sc.app;return'TCP'}
 
 /* ---- Animation ---- */
 let si=0,i=0,raf=0,auto=false,timer=0;
@@ -437,6 +457,12 @@ function fitDialog(){const sc=SC[si],cur=sc&&sc.steps[i];if(!cur)return;
  L.style.minHeight=hl+'px';let hd=0;for(const st of sc.steps){fill(st);hd=Math.max(hd,hgt(D))}
  // An even height: the map is centred in the same row, and an odd leftover would put it half a pixel off the grid.
  fill(cur);D.style.minHeight=hd+hd%2+'px'}
+// The control bar is one row when it all fits. When it doesn't, it is two: Previous, Autoplay and Next with
+// the clock and Replay step on the right, then the step buttons on their own row. Checked on every quest
+// change and resize, since the number of steps sets its width.
+function fitSim(){const s=document.querySelector('.sim'),k=[...s.children];s.classList.remove('two');
+ const c=e=>{const r=e.getBoundingClientRect();return r.top+r.height/2},c0=c(k[0]);
+ if(k.some(e=>Math.abs(c(e)-c0)>4)||new Set([...$('dots').children].map(e=>Math.round(e.getBoundingClientRect().top))).size>1)s.classList.add('two')}
 function more(){const b=$('more');b.disabled=!typing&&i===SC[si].steps.length-1;b.setAttribute('aria-label',typing?'Show the whole text':'Next step')}
 
 /* ---- Commands: every line starts with the prompt of the shell it is typed into ---- */
@@ -469,7 +495,7 @@ function render(){
  $('led').querySelectorAll('.wnum').forEach(el=>{padInk(el,{w:24,h:24});snapX(el)});
  clear();say(step.x,()=>play(step.f));
 }
-function go(s){si=s;i=0;auto=false;sync();try{history.replaceState(null,'','#'+SC[s].id)}catch(e){}fitDialog();render()}
+function go(s){si=s;i=0;auto=false;sync();try{history.replaceState(null,'','#'+SC[s].id)}catch(e){}fitDialog();render();fitSim()}
 
 /* ---- Quest log ----
    One chapter per scene group, in scene order. Each quest is a link to its hash, so the back
@@ -520,7 +546,7 @@ function start(){
   if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.closest('input,textarea'))return;
   if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
  const hashIdx=()=>SC.findIndex(s=>'#'+s.id===location.hash),fromHash=()=>Math.max(0,hashIdx());
- let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{fitDialog();if(isOpen())placeMenu();fitInk()},150)});
+ let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{fitDialog();fitSim();if(isOpen())placeMenu();fitInk()},150)});
  // Only a quest's own hash switches quests; any other hash leaves the current one alone.
  addEventListener('hashchange',()=>{const k=hashIdx();if(k>=0&&k!==si)go(k)});
  if(SC.length)go(fromHash());else console.error('[scene check] no scenes loaded');

@@ -2,7 +2,7 @@
    IDEA: a hooded operator narrates a pivot quest in a pixel world
    PICTURE: tiled world map, sprite devices, quiet cables under bold connections, envelope packets, dialog box
    COLOUR and TYPE: muted parchment and sand, ink outlines, teal tunnel, blue local, red pivot side,
-   purple data, gold selection; VT323 for reading, Press Start 2P only for the logo and name tags
+   purple data, gold files and selection; VT323 for reading, Press Start 2P only for the logo and name tags
    LAYOUT: slim header; the quest log (a sidebar from 1760 px, a menu below that) beside the game
    window (title bar, map, operator, controls); links + event log; compendium
    LINES: one weight. Every outline, divider and SVG frame is 4 px; only tiny marks use 2 px. Small
@@ -23,7 +23,7 @@
  --lift:10px 10px 0 0 var(--drop);
  scrollbar-color:var(--ink) var(--bg2)}
 /* --k: the kind's colour, --kt: its text shade, --kf: its light tint for flashes */
-.k-tun{--k:var(--teal);--kt:#156b64;--kf:#a3d0c3}.k-loc{--k:var(--blue);--kt:#2f5694;--kf:#afbecf}.k-new{--k:var(--red);--kt:#9f312d;--kf:#e3ada2}.k-data{--k:var(--vio);--kt:#5f3c95;--kf:#c5b3d0}
+.k-tun{--k:var(--teal);--kt:#156b64;--kf:#a3d0c3}.k-loc{--k:var(--blue);--kt:#2f5694;--kf:#afbecf}.k-new{--k:var(--red);--kt:#9f312d;--kf:#e3ada2}.k-data{--k:var(--vio);--kt:#5f3c95;--kf:#c5b3d0}.k-file{--k:var(--gold-sh);--kt:var(--gold-ink);--kf:var(--gold-hi)}
 *{box-sizing:border-box;min-width:0;border-radius:0}
 ::selection{background:var(--gold-hi);color:var(--ink)}
 /* Line heights are whole pixels. Text is drawn on whole pixels, so a fractional line moves every box below it off the
@@ -238,7 +238,8 @@ button span{display:block;text-box:trim-both cap alphabetic}
 .mode{flex:none;display:inline-flex;align-items:center;gap:8px;font-size:19px;text-transform:uppercase;color:#156b64;white-space:nowrap}
 .mode .clock{text-transform:none;color:var(--mute);min-width:5.5ch;text-align:right;font-variant-numeric:tabular-nums}
 .mode i{width:8px;height:8px;background:var(--teal);box-shadow:0 0 0 2px var(--ink);animation:blink 1.2s step-end infinite}
-@media(max-width:600px){.dots{order:3;flex-basis:100%;margin-left:0}.rerun{order:4}}
+/* Two rows when one doesn't fit (fitSim): the clock and Replay step stay on the first row, at its right end. */
+.sim.two .rerun{order:1}.sim.two .dots{order:2;flex-basis:100%;margin-left:0}
 
 /* ---- Connection table, event list ---- */
 .cap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:30px;align-items:start}
