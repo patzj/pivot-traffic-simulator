@@ -15,7 +15,7 @@ steps:[
  cmd:'C:\\> curl http://203.0.113.10:4444',
  f:[{p:['w1','Wk'],t:'SYN → 203.0.113.10:4444',k:'new',x:1,xt:'no route'}]},
 {h:'jump01 must allow outside connections',hl:['p1'],
- x:'sshd on jump01 has <code>GatewayPorts</code> set to <code>clientspecified</code>. Without it, a port that <code>ssh -R</code> opens there only accepts connections from jump01 itself, and ws01 could not connect.',
+ x:'sshd on jump01 has <code>GatewayPorts</code> set to <code>clientspecified</code>, and <code>yes</code> works too. With the default, <code>no</code>, a port that <code>ssh -R</code> opens there only accepts connections from jump01 itself, and ws01 could not connect.',
  cmd:'jump01$ grep -i gatewayports /etc/ssh/sshd_config   # GatewayPorts clientspecified'},
 {h:'The handler listens on kali',ca:['a1'],hl:['a1'],
  x:'In msfconsole, you start a handler. It listens on port 4444 of kali and waits for the program you will run on ws01 to connect.',
