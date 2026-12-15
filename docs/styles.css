@@ -2,7 +2,7 @@
    IDEA: a hooded operator narrates a pivot quest in a pixel world
    PICTURE: tiled world map, sprite devices, quiet cables under bold connections, envelope packets, dialog box
    COLOUR and TYPE: muted parchment and sand, ink outlines, teal tunnel, blue local, red pivot side,
-   purple data, gold selection; VT323 for reading, Press Start 2P only for the logo and name tags
+   purple data, gold files and selection; VT323 for reading, Press Start 2P only for the logo and name tags
    LAYOUT: slim header; the quest log (a sidebar from 1760 px, a menu below that) beside the game
    window (title bar, map, operator, controls); links + event log; compendium
    LINES: one weight. Every outline, divider and SVG frame is 4 px; only tiny marks use 2 px. Small
@@ -23,7 +23,7 @@
  --lift:10px 10px 0 0 var(--drop);
  scrollbar-color:var(--ink) var(--bg2)}
 /* --k: the kind's colour, --kt: its text shade, --kf: its light tint for flashes */
-.k-tun{--k:var(--teal);--kt:#156b64;--kf:#a3d0c3}.k-loc{--k:var(--blue);--kt:#2f5694;--kf:#afbecf}.k-new{--k:var(--red);--kt:#9f312d;--kf:#e3ada2}.k-data{--k:var(--vio);--kt:#5f3c95;--kf:#c5b3d0}
+.k-tun{--k:var(--teal);--kt:#156b64;--kf:#a3d0c3}.k-loc{--k:var(--blue);--kt:#2f5694;--kf:#afbecf}.k-new{--k:var(--red);--kt:#9f312d;--kf:#e3ada2}.k-data{--k:var(--vio);--kt:#5f3c95;--kf:#c5b3d0}.k-file{--k:var(--gold-sh);--kt:var(--gold-ink);--kf:var(--gold-hi)}
 *{box-sizing:border-box;min-width:0;border-radius:0}
 ::selection{background:var(--gold-hi);color:var(--ink)}
 /* Line heights are whole pixels. Text is drawn on whole pixels, so a fractional line moves every box below it off the
@@ -122,7 +122,10 @@ button span{display:block;text-box:trim-both cap alphabetic}
 .dialog{border-top:4px solid var(--ink)}
 /* The map never grows past its design height; wider boxes show more floor at the sides. */
 /* Scaled to the window, the map's height is rounded up to a whole pixel, so the boxes under it stay on the pixel grid. */
-.figw{grid-area:map;overflow-x:auto;background:#d3cbb5;container-type:inline-size}#fig{display:block;width:100%;min-width:780px;height:round(up,min(480px,max(48cqw,374.4px)),1px)}
+.figw{grid-area:map;overflow-x:auto;background:#d3cbb5;container-type:inline-size}
+/* On a narrow portrait screen the map scrolls sideways; this line stays in view at the top of its frame. */
+.rot{display:none;position:sticky;left:0;width:100cqw;margin:0;padding:8px 14px;font-size:19px;line-height:23px;color:var(--mute);border-bottom:4px solid var(--ink);background:var(--card2)}
+@media(max-width:779.98px) and (orientation:portrait){.rot{display:block}}#fig{display:block;width:100%;min-width:780px;height:round(up,min(480px,max(48cqw,374.4px)),1px)}
 /* From 1200 px the operator sits beside the map. The map takes up to its full 1000 px first, the
    operator the rest. If the operator is the taller of the two, the map stays centred and the floor
    tiles fill the space around it. */
@@ -151,10 +154,9 @@ button span{display:block;text-box:trim-both cap alphabetic}
 #fig .cab{fill:#a69e88}
 #fig .port{fill:var(--card);stroke:var(--ink);stroke-width:4}
 #fig .nic{font-size:17px;fill:var(--mute)}
-#fig #blk>rect{fill:var(--red)}#fig .nr rect{fill:#9f312d}#fig .nr text{font-size:17px;fill:var(--slot)}
 
 /* ---- SVG: connection wires (one per row of the connection table) ---- */
-#fig .wire{fill:none;stroke:var(--k);stroke-width:3;stroke-linejoin:miter;stroke-linecap:square}
+#fig .wire{fill:none;stroke:var(--k);stroke-width:4;stroke-linejoin:miter;stroke-linecap:square}
 /* The tunnel: a teal band with a light centre line that moves along it. */
 #fig .tb{fill:none;stroke:var(--k);stroke-width:8;stroke-linejoin:miter}
 #fig .tf{fill:none;stroke:#e3f5f1;stroke-width:2;stroke-dasharray:6 6;stroke-linejoin:miter;animation:flow .8s steps(4) infinite}
@@ -178,13 +180,14 @@ button span{display:block;text-box:trim-both cap alphabetic}
 #fig .cnote{font-size:17px;fill:#156b64}
 
 /* ---- SVG: packets in flight ---- */
-#fig .tr{fill:none;stroke:var(--k);stroke-width:3;stroke-opacity:.5;stroke-linejoin:miter}
+#fig .tr{fill:none;stroke:var(--k);stroke-width:4;stroke-opacity:.5;stroke-linejoin:miter}
 #fig .lbl rect{fill:var(--ink)}#fig .lbl .kb{fill:var(--k)}#fig .lbl text{font-size:17px;fill:var(--slot)}
 #fig .burst rect{fill:var(--k);animation:burst .5s steps(4) forwards}
 #fig .burst rect:nth-child(1){--dx:-18px;--dy:-18px}#fig .burst rect:nth-child(2){--dx:18px;--dy:-18px}
 #fig .burst rect:nth-child(3){--dx:-18px;--dy:18px}#fig .burst rect:nth-child(4){--dx:18px;--dy:18px}
 @keyframes burst{to{transform:translate(var(--dx),var(--dy));opacity:0}}
-#fig .xx rect{fill:var(--red)}
+#fig .xx{fill:#9f312d;animation:xx .42s steps(1) 2}
+@keyframes xx{50%{opacity:0}}
 #fig .xt{font-size:18px;fill:#9f312d;stroke:var(--card);stroke-width:4;paint-order:stroke}
 
 /* ---- Dialog box: the operator narrates the step ----
@@ -238,7 +241,8 @@ button span{display:block;text-box:trim-both cap alphabetic}
 .mode{flex:none;display:inline-flex;align-items:center;gap:8px;font-size:19px;text-transform:uppercase;color:#156b64;white-space:nowrap}
 .mode .clock{text-transform:none;color:var(--mute);min-width:5.5ch;text-align:right;font-variant-numeric:tabular-nums}
 .mode i{width:8px;height:8px;background:var(--teal);box-shadow:0 0 0 2px var(--ink);animation:blink 1.2s step-end infinite}
-@media(max-width:600px){.dots{order:3;flex-basis:100%;margin-left:0}.rerun{order:4}}
+/* Two rows when one doesn't fit (fitSim): the clock and Replay step stay on the first row, at its right end. */
+.sim.two .rerun{order:1}.sim.two .dots{order:2;flex-basis:100%;margin-left:0}
 
 /* ---- Connection table, event list ---- */
 .cap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:30px;align-items:start}
@@ -268,6 +272,8 @@ td code{background:none;padding:0;white-space:nowrap}
 .refs{list-style:none;margin:0;padding:0}
 .refs li{padding-left:22px;position:relative;margin:4px 0}
 .refs li::before{content:'';position:absolute;left:2px;top:.45em;width:8px;height:8px;background:var(--teal);box-shadow:0 0 0 2px var(--ink)}
-.legal{font-size:20px;color:var(--soft);margin:18px 0 0}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 30px;margin:18px 0 0}
+.legal{font-size:20px;color:var(--soft);margin:0}
+.repo{font-size:20px;margin-left:auto}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

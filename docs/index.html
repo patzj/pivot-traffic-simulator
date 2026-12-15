@@ -30,14 +30,14 @@
 <button class="qbtn" id="qbtn" aria-expanded="false" aria-controls="qlog"><svg viewBox="1 3 14 10" width="14" height="10" aria-hidden="true"><path d="M1 3h2v2H1zM5 3h10v2H5zM1 7h2v2H1zM5 7h10v2H5zM1 11h2v2H1zM5 11h10v2H5z"/></svg><span>Quests</span></button>
 <div class="qt"><h2 id="stitle"></h2><p id="skey"></p></div>
 </div>
-<div class="figw">
+<div class="figw" id="figw">
+<p class="rot">Rotate to see the whole map.</p>
 <svg id="fig" viewBox="0 0 1000 480" role="img" aria-label="Simulated network: the attacker kali, the pivot jump01 and the internal target ws01, joined by cables, with animated packets">
 <defs>
 <pattern id="gs" width="40" height="40" patternUnits="userSpaceOnUse"><rect class="t1" width="40" height="40"/><rect class="t2" width="20" height="20"/><rect class="t2" x="20" y="20" width="20" height="20"/></pattern>
 </defs>
 <rect class="floor" x="-1000" y="-1000" width="3000" height="2480" fill="url(#gs)"/>
 <g id="zones"></g>
-<g id="blk"></g>
 <g id="hosts"></g><g id="wires"></g><g id="trails"></g><g id="links"></g><g id="chips"></g><g id="ends"></g><g id="pk"></g>
 </svg></div>
 <div class="dialog" id="dlg">
@@ -74,7 +74,7 @@
 <li><a href="https://github.com/rofl0r/proxychains-ng">proxychains-ng</a>: <code>connect()</code> hooking</li>
 <li><a href="https://docs.metasploit.com/">Metasploit docs</a>: <code>autoroute</code>, <code>socks_proxy</code>, <code>portfwd</code></li>
 </ul>
-<p class="legal">Only use these techniques on systems you own or are authorized to test.</p>
+<div class="foot"><p class="legal">Only use these techniques on systems you own or are authorized to test.</p><a class="repo" href="https://github.com/patzj/pivot-traffic-simulator">Source on GitHub</a></div>
 </section>
 
 </main>

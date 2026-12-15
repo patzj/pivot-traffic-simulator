@@ -1,6 +1,6 @@
 # Pivot traffic simulator
 
-Pivot Quest is an interactive, pixel-art animation that shows how traffic moves through SSH and Meterpreter tunnels and port forwards. A hooded operator narrates each step, RPG-style, while envelope packets travel along pixel cables between an attacker, a dual-homed pivot and an internal target. Alongside, an event list and a TCP connection table show who listens, who dials, and what each receiver sees as the source.
+Pivot Quest is an interactive, pixel-art animation that shows how traffic moves through SSH and Meterpreter tunnels and port forwards. A hooded operator narrates each step, RPG-style, while envelope packets travel along pixel cables between an attacker, a dual-homed pivot and an internal target. Alongside, an event list and a TCP connection table show who listens, who connects, and which address each receiver sees.
 
 It covers:
 
@@ -11,7 +11,7 @@ The example lab uses documentation and private address ranges. Use these techniq
 
 ## Run locally
 
-Open `docs/index.html` in a browser. There is no build step, and it works straight from disk (`file://`) because the scripts are classic, deferred scripts rather than ES modules.
+Open `docs/index.html` in a browser. There is no build step, and it works straight from disk (`file://`) because the scripts are classic deferred scripts. Browsers block ES modules opened from disk.
 
 The site is in `docs/`, the only folder GitHub Pages publishes:
 
@@ -41,7 +41,7 @@ GitHub Actions runs the same test on every pull request.
 2. Under Source, choose "Deploy from a branch".
 3. Set the branch to `main` and the folder to `/docs`, then save.
 
-The site is published at `https://<user>.github.io/<repo>/`.
+GitHub Pages serves it at the domain in `docs/CNAME`. A fork without that file gets the usual github.io address.
 
 ## License
 
