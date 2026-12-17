@@ -363,7 +363,7 @@ const sn=v=>Math.round(v/2)*2;         // packets move on a 2-unit grid, for chu
 // the height, and the label sits 3 units under the art or 9 above it.
 const PKS=34;
 const TRAIL=.4;                         // a trail fades to this and stays until the step changes; a refused one stays whole
-const SHAKE=[-4,4,-4,4],SHK=280;        // a refused packet shakes against the bar, one offset per 70 ms, then fades
+const SHAKE=[-4,4,-4,4],SHK=280;        // a refused packet shakes against the bar, one offset per 70 ms, then bursts and fades
 function flash(q,k){const g=$('chips').querySelector(`[data-c="${q}"]`);if(!g||RM)return;
  g.setAttribute('class',g.getAttribute('class').replace(/\s*(k-\w+|rx)/g,'')+' k-'+k);void g.getBoundingClientRect();g.classList.add('rx')}
 const idle={A:'idle',P:'idle',W:'idle'};
@@ -403,6 +403,9 @@ function play(fl){
  const addEv=o=>{if(!evn)ev.innerHTML='';evn++;const r=document.createElement('tr');
   r.innerHTML=`<td data-l="${EH[0]}"><span class="sq k-${o.f.k}"></span></td><td class="num" data-l="${EH[1]}">${(o.st/1000).toFixed(3)}</td><td data-l="${EH[2]}"></td><td data-l="${EH[3]}"></td><td data-l="${EH[4]}"><span class="ty k-${o.f.k}"></span></td>`;
   r.cells[2].textContent=o.from;r.cells[3].textContent=o.to;const b=r.querySelector('.ty');b.textContent=o.ty;ev.appendChild(r);padInk(b,{p:6});snapX(b)};
+ // Four squares in the packet's colour fly from where it ends; styles.css sends each to a corner.
+ const burst=(x,y,k)=>{const b=document.createElementNS(NS,'g');b.setAttribute('class','burst k-'+k);b.setAttribute('transform',`translate(${x},${y})`);
+  b.innerHTML='<rect x="-3" y="-3" width="6" height="6"/>'.repeat(4);g.appendChild(b)};
  const arrive=o=>{const[ex,ey]=o.pts[o.pts.length-1].map(Math.round);
   // A dropped packet ends at a small X: four 4-unit corners and a centre, 12 units across.
   if(o.f.x){const x=document.createElementNS(NS,'path');x.setAttribute('class','xx');
@@ -413,8 +416,7 @@ function play(fl){
     const[tX,tY,ta]=c?[KSIDE[c.h]==='R'?H.c1:H.c0,SY[c.s]+CH/2+18,KSIDE[c.h]==='R'?'end':'start']:[ex,ey+28,'middle'];
     tx.setAttribute('class','xt');tx.setAttribute('x',tX);tx.setAttribute('y',tY);tx.setAttribute('text-anchor',ta);tx.textContent=o.f.xt;g.appendChild(tx)}}
   else{const q=o.f.p[o.f.p.length-1];if(isChip(sc,q))flash(q,o.f.k);
-   if(!RM){const b=document.createElementNS(NS,'g');b.setAttribute('class','burst k-'+o.f.k);b.setAttribute('transform',`translate(${ex},${ey})`);
-    b.innerHTML='<rect x="-3" y="-3" width="6" height="6"/>'.repeat(4);g.appendChild(b)}}};// styles.css sends each to a corner
+   if(!RM)burst(ex,ey,o.f.k)}};
  const loop=now=>{if(document.hidden){raf=requestAnimationFrame(loop);return}t0??=now;const e=RM?1e9:now-t0;$('clock').textContent=(Math.min(e,total)/1000).toFixed(3)+' s';
   const ds={...idle};
   for(const o of it){const p0=(e-o.st)/o.dur;if(p0<0)continue;if(!o.ev){o.ev=true;addEv(o)}const p=Math.min(1,p0),pe=RM?o.rmP:ease(p);
@@ -425,6 +427,8 @@ function play(fl){
    const hold=o.f.x?SHK:0;o.pk.style.opacity=RM?(o.f.x?0:1):(after<=hold?1:Math.max(0,1-(after-hold)/650));
    for(const m of o.marks)if(!m.done&&pe*o.L>=m.d-.5){m.done=1;flash(m.q,o.f.k)}
    if(p===1&&!o.ar){o.ar=true;arrive(o)}
+   // A refused packet bursts at its X once it has shaken.
+   if(o.f.x&&!RM&&!o.bx&&after>=SHK){o.bx=true;const[ex,ey]=o.pts[o.pts.length-1].map(Math.round);burst(ex,ey,o.f.k)}
    // The host holding the packet's destination receives; any other host it is inside transmits.
    if(!RM){if(after<=0){const h=hostAt(x,y);if(h)ds[h]=h===o.dh||ds[h]==='receive'?'receive':'transmit'}else if(o.dh&&after<600)ds[o.dh]='receive'}}
   {let o=RM?it[0]:null;if(!RM)for(const q of it){const p0=(e-q.st)/q.dur;if(p0>=0&&p0<1)o=q}if(o)follow(o.cx,RM)}
