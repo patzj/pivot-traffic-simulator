@@ -9,12 +9,9 @@ chips:{
  w1:{h:'W',s:0,t:'TermService (RDP)',sk:'0.0.0.0:3389',l:1}},
 steps:[
 {h:'kali has no route to ws01',ca:['a1','p1','w1'],
- x:'You can log in to jump01 with ssh. nmap on kali tries to connect to ws01, but kali has no route to that network.',
+ x:'You can log in to jump01 with ssh. nmap on kali tries to connect to ws01, but kali has no route to that network. jump01 has a second network card on ws01\'s network, so it can be the pivot.',
  cmd:'kali$ nmap -sT -Pn -p3389 10.40.10.30',
  f:[{p:['a1','Ak'],t:'SYN → 10.40.10.30:3389',k:'new',x:1,xt:'no route'}]},
-{h:'jump01 has a second network card',hl:['p1'],
- x:'On jump01, <code>ifconfig</code> shows two network cards. The second one is on ws01\'s network, so jump01 can be the pivot.',
- cmd:'jump01$ ifconfig   # eth0 and eth1'},
 {h:'<code>ssh -D</code> opens a proxy on kali',ca:['a2'],hl:['a2'],la:[['c','tun','203.0.113.10:52020','198.51.100.20:22','SSH tunnel',['a2','p1']]],
  x:'ssh logs in to jump01, and that connection becomes the tunnel. With <code>-D</code>, ssh also runs a SOCKS proxy on port 9050 of kali. A program connects to the proxy and tells it where to go.',
  cmd:'kali$ ssh -D 9050 operator@198.51.100.20',
