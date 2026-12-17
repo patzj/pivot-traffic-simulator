@@ -13,7 +13,7 @@ chips:{
  w1:{h:'W',s:0,t:'powershell'}},
 steps:[
 {h:'ws01 has no route to kali',ca:['p3','w1'],hl:['w1'],
- x:'You can log in to jump01 with ssh and run commands on ws01. You want a program on ws01 to connect back to kali, but when <code>iwr</code> tries in PowerShell, ws01 has no route to kali.',
+ x:'Your target is ws01, where you can run commands. You want a program there to connect back to kali, but <code>iwr</code> in PowerShell finds no route. You hold an ssh login on jump01, which is on both networks.',
  cmd:'PS C:\\> iwr http://203.0.113.10:4444',
  f:[{p:['w1','Wk'],t:'SYN → 203.0.113.10:4444',k:'new',x:1,xt:'no route'}]},
 {h:'The handler waits for jump01',ca:['a3'],hl:['a3'],

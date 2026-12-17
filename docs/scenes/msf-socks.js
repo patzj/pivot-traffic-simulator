@@ -12,7 +12,7 @@ chips:{
  w1:{h:'W',s:0,t:'TermService (RDP)',sk:'0.0.0.0:3389',l:1}},
 steps:[
 {h:'kali has no route to ws01',ca:['a1','p3','w1'],hl:['a1'],
- x:'You can log in to jump01 with ssh. nmap on kali tries to connect to ws01, but kali has no route to that network. jump01 has a second network card on ws01\'s network, so it can be the pivot.',
+ x:'Your target is ws01, deep in the internal network. nmap tries to connect to it from kali and finds no route. You hold an ssh login on jump01, which has a second network card on ws01\'s network.',
  cmd:'kali$ nmap -sT -Pn -p3389 10.40.10.30',
  f:[{p:['a1','Ak'],t:'SYN → 10.40.10.30:3389',k:'new',x:1,xt:'no route'}]},
 {h:'The handler waits for jump01',ca:['a3'],hl:['a3'],
