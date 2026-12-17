@@ -155,7 +155,7 @@ function validate(){
    if(plain(t.x||'').length>240)err(`${at}: explanation is over 240 characters; it must fit the dialog box`);
    if(t.cmd)t.cmd.split('\n').forEach((l,j)=>{if(!PROMPTS.some(p=>l.startsWith(p+' ')))err(`${at}: command line ${j+1} must start with a prompt: ${PROMPTS.join(', ')}`)});
    // A step's commands all run on one host; msfconsole's prompts are typed on kali.
-   if(t.cmd){const hs=new Set(t.cmd.split('\n').map(l=>l.startsWith('jump01$')?'jump01':l.startsWith('C:\\>')?'ws01':'kali'));
+   if(t.cmd){const hs=new Set(t.cmd.split('\n').map(l=>l.startsWith('jump01$')?'jump01':l.startsWith('PS C:\\>')?'ws01':'kali'));
     if(hs.size>1)err(`${at}: commands run on ${[...hs].join(' and ')}; give each host its own step`)}
    const chk=(q,what)=>{if(Array.isArray(q)||NIC[q]||KERN[q])return;
     if(!sc.chips[q])err(`${at}: ${what} names unknown chip "${q}"`);else if(!st.chips.has(q))err(`${at}: ${what} uses chip "${q}" while it is not on the map`)};
@@ -474,7 +474,7 @@ function fitSim(){const s=document.querySelector('.sim'),k=[...s.children];s.cla
 function more(){const b=$('more');b.disabled=!typing&&i===SC[si].steps.length-1;b.setAttribute('aria-label',typing?'Show the whole text':'Next step')}
 
 /* ---- Commands: every line starts with the prompt of the shell it is typed into ---- */
-const PROMPTS=['meterpreter >','msf >','kali$','jump01$','C:\\>'];
+const PROMPTS=['meterpreter >','msf >','kali$','jump01$','PS C:\\>'];
 const cmdLines=c=>(c||'').split('\n').map(l=>{const p=PROMPTS.find(p=>l.startsWith(p+' '));return{p:p||'',c:p?l.slice(p.length+1):l}});
 // Each token is one unbreakable box, so a long line wraps only at spaces, never inside a flag or an address.
 const tokens=t=>t.split(/(\s+)/).map(w=>/^\s*$/.test(w)?w:`<span class="tk">${esc(w)}</span>`).join('');
